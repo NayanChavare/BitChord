@@ -57,9 +57,9 @@ object KuGou {
             .build()
         val body = lyricsGet(url.toString()) ?: return null
         val response = runCatching { lyricsJson.decodeFromString<SearchSongResponse>(body) }.getOrNull()
-        return response?.data?.info.orEmpty()
+        val matches = response?.data?.info.orEmpty()
             .filter { seconds <= 0 || abs(it.duration - seconds) <= DURATION_TOLERANCE_SECONDS }
-            .sortedBy { abs(it.duration - seconds) }
+        return (if (seconds > 0) matches.sortedBy { abs(it.duration - seconds) } else matches)
             .map { it.hash }
     }
 

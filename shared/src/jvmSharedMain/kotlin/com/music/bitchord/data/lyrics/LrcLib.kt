@@ -36,7 +36,7 @@ object LrcLib {
             val cleanArtist = artist.clean()
             val seconds = (durationMs / 1000).toInt()
 
-            val exact = runCatching { exactMatch(cleanTitle, cleanArtist, seconds) }.getOrNull()
+            val exact = if (seconds > 0) runCatching { exactMatch(cleanTitle, cleanArtist, seconds) }.getOrNull() else null
             val synced = exact ?: runCatching { bestSearchHit(cleanTitle, cleanArtist, seconds) }
                 .getOrNull()
             synced?.let(::parseLrc)?.takeIf { it.isNotEmpty() }
@@ -64,13 +64,17 @@ object LrcLib {
             .build()
         val body = get(url.toString()) ?: return null
         val hits = json.parseToJsonElement(body) as? JsonArray ?: return null
-        return hits.mapNotNull { it as? JsonObject }
+        val syncedHits = hits.mapNotNull { it as? JsonObject }
             .filter { it["syncedLyrics"]?.jsonPrimitive?.contentOrNull?.isNotBlank() == true }
-            .minByOrNull {
+        val match = if (seconds > 0) {
+            syncedHits.minByOrNull {
                 val d = it["duration"]?.jsonPrimitive?.doubleOrNull ?: 0.0
                 abs(d - seconds)
             }
-            ?.get("syncedLyrics")?.jsonPrimitive?.contentOrNull
+        } else {
+            syncedHits.firstOrNull()
+        }
+        return match?.get("syncedLyrics")?.jsonPrimitive?.contentOrNull
     }
 
     private fun get(url: String): String? {

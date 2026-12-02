@@ -352,6 +352,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * different one.
      */
     private var lyricsFor: List<Any>? = null
+    private var lyricsHadDuration = false
 
     /**
      * Called as the playing track changes; cheap no-op when already loaded.
@@ -379,16 +380,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val key = lyricsLookupKey(
             videoId, sources, AppSettings.lyricsSourceOrder.value, AppSettings.prioritizeSyllableSync.value,
         )
-        if (lyricsFor == key) return
-        // The duration lands a beat after the track, and a database match needs
-        // it. Turned away here rather than inside the job below: claiming the
-        // lookup first and giving it up asynchronously means the very re-trigger
-        // that carries the duration can arrive while the claim still stands, be
-        // dropped as a duplicate, and leave the track marked as being looked up
-        // by nobody — which is what left a paused track loading for ever, since
-        // pausing is when the duration is most likely to arrive a frame late.
-        if (localUri == null && durationMs <= 0L) return
+        val hasDuration = durationMs > 0L
+        // Run immediately even if playback hasn't prepared the track yet
+        // (durationMs == 0); only re-run when real duration arrives if no
+        // lyrics were found yet without it.
+        if (lyricsFor == key && (lyricsHadDuration || !hasDuration || _lyrics.value != null)) return
         lyricsFor = key
+        lyricsHadDuration = hasDuration
         lyricsGeneration += 1
         val generation = lyricsGeneration
         currentLyricsRequest = LyricsRequest(videoId, title, artist, durationMs, album)
@@ -430,11 +428,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     if (EmbeddedLyrics.isSynced(embedded)) return@launch
                     embeddedPlain = embedded
                 }
-            }
-            if (durationMs <= 0L) {
-                // Duration arrives a beat after the track does; wait for it.
-                lyricsFor = null
-                return@launch
             }
             val found = LyricsRepository.lyrics(
                 videoId, title, artist, durationMs, album, sources,
