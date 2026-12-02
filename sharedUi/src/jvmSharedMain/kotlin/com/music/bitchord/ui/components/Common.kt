@@ -21,7 +21,6 @@ import com.music.bitchord.ui.player.MeshGradientBackground
 import com.music.bitchord.ui.player.WelcomeMeshPalettes
 import com.music.bitchord.ui.player.cyclingMeshPalette
 import androidx.compose.foundation.clickable
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -497,14 +496,8 @@ private fun SongRowContent(
     showSourceQuality: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    val titleColor by animateColorAsState(
-        targetValue = if (isCurrent && !searchPlayingStyle) activeTint else MaterialTheme.colorScheme.onBackground,
-        label = "song row title",
-    )
-    val activeBackground by animateColorAsState(
-        targetValue = if ((isCurrent && !searchPlayingStyle) || selected) activeTint.copy(alpha = 0.14f) else Color.Transparent,
-        label = "song row background",
-    )
+    val titleColor = if (isCurrent && !searchPlayingStyle) activeTint else MaterialTheme.colorScheme.onBackground
+    val activeBackground = if ((isCurrent && !searchPlayingStyle) || selected) activeTint.copy(alpha = 0.14f) else Color.Transparent
     // A Spotify track still being matched to a YouTube Music song, or one that
     // has no match: shown, but not something a tap or a menu can act on.
     val matching = song.isMatchPending
@@ -706,7 +699,7 @@ fun Modifier.hangIntoGutter(outset: Dp): Modifier = layout { measurable, constra
  * redrawing the screen without pause until it ran hot and throttled. Nothing
  * that only decorates needs more than thirty.
  */
-const val MOTION_FRAME_GAP_MS = 25L
+const val MOTION_FRAME_GAP_MS = 50L
 
 /**
  * Whether the playing bars may move. Off while the row they sit in isn't

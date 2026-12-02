@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import com.music.bitchord.ui.components.ShelfRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -281,7 +282,9 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
             item(key = "find-your-mood") { FindYourMoodShelf(onMoodClick, onMoodsShowAll) }
         }
         item(key = shelf.title + index) {
-            val openItem: (ShelfItem) -> Unit = { item -> onItemClick(item, shelf.title) }
+            val openItem = remember(onItemClick, shelf.title) {
+                { item: ShelfItem -> onItemClick(item, shelf.title) }
+            }
             // Listen again and Quick picks are lists on the web player, as
             // Recents is here: one pager for all three.
             if (shelf.layout == ShelfLayout.LIST ||
@@ -321,11 +324,19 @@ private fun RecentShelf(
         val isCurrentItem = shelf.items.playingItemMatcher(currentSong)
         BoxWithConstraints {
             val columnWidth = trackColumnWidth(maxWidth)
+            val columns = remember(shelf.items) { shelf.items.chunked(RECENT_TRACKS_PER_COLUMN) }
             ShelfRow(
                 contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                items(shelf.items.chunked(RECENT_TRACKS_PER_COLUMN)) { column ->
+                itemsIndexed(
+                    columns,
+                    key = { colIndex, column ->
+                        val first = column.firstOrNull()
+                        "recent:$colIndex:${first?.videoId ?: first?.browseId ?: first?.title.orEmpty()}"
+                    },
+                    contentType = { _, _ -> "recent_column" },
+                ) { _, column ->
                     Column(Modifier.width(columnWidth)) {
                         column.forEach { item ->
                             RecentTrackRow(
@@ -744,7 +755,13 @@ internal fun Shelf(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             leadingCard?.let { card -> item(key = "leading") { card() } }
-            items(shelf.items) { item ->
+            itemsIndexed(
+                shelf.items,
+                key = { itemIndex, item ->
+                    "shelf:$itemIndex:${item.videoId ?: item.browseId ?: item.title}"
+                },
+                contentType = { _, item -> if (item.isVideo) "video_card" else "shelf_card" },
+            ) { _, item ->
                 if (shelf.layout == ShelfLayout.VIDEO) {
                     VideoShelfCard(
                         item = item,

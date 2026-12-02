@@ -22,11 +22,14 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.ui.components.backdrop.Backdrop
+import com.music.bitchord.ui.components.backdrop.BackdropEffectScope
 import com.music.bitchord.ui.components.backdrop.backdrops.LayerBackdrop
 import com.music.bitchord.ui.components.backdrop.drawBackdrop
 import com.music.bitchord.ui.components.backdrop.effects.blur
@@ -238,11 +241,9 @@ fun Modifier.liquidGlass(
         Color(0xFF121212)
     }
     val surfaceTintColor = surfaceTint ?: themeTint.copy(alpha = SURFACE_OPACITY)
-
-    return drawBackdrop(
-        backdrop = backdrop,
-        shape = { shape },
-        effects = {
+    val shapeProvider: () -> Shape = remember(shape) { { shape } }
+    val effectsBlock: BackdropEffectScope.() -> Unit = remember(blurPx, lensHeightPx, lensAmountPx, glassPerformance) {
+        {
             colorControls(saturation = 1f + 0.5f * VIBRANCY)
             blur(blurPx)
             if (!glassPerformance && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -253,13 +254,25 @@ fun Modifier.liquidGlass(
                     chromaticAberration = true,
                 )
             }
-        },
-        highlight = { Highlight.Default },
-        shadow = { Shadow.Default },
-        onDrawSurface = {
+        }
+    }
+    val drawSurfaceBlock: DrawScope.() -> Unit = remember(surfaceTintColor) {
+        {
             drawRect(color = surfaceTintColor, size = size)
-        },
+        }
+    }
+
+    return drawBackdrop(
+        backdrop = backdrop,
+        shape = shapeProvider,
+        effects = effectsBlock,
+        highlight = DefaultGlassHighlight,
+        shadow = DefaultGlassShadow,
+        onDrawSurface = drawSurfaceBlock,
         exportedBackdrop = exportedBackdrop,
         backdropScale = resolutionScale,
     )
 }
+
+private val DefaultGlassHighlight: () -> Highlight? = { Highlight.Default }
+private val DefaultGlassShadow: () -> Shadow? = { Shadow.Default }

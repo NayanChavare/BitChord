@@ -573,7 +573,7 @@ private fun CardMotion(
  * How long a card waits, once nothing stands in its clip's way, to build its
  * player: long enough for a player closing or a page settling to be finished.
  */
-private const val CLIP_START_DELAY_MS = 400L
+private const val CLIP_START_DELAY_MS = 850L
 
 /**
  * How long a clip stays paused and mounted once the page stops being looked at

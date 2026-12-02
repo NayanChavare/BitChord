@@ -278,6 +278,8 @@ class FloatingTabBarScrollConnection(
     var isInline by mutableStateOf(initialIsInline)
         private set
 
+    var allowInline by mutableStateOf(true)
+
     private var accumulatedScroll = 0f
 
     fun expand() {
@@ -286,13 +288,14 @@ class FloatingTabBarScrollConnection(
     }
 
     fun inline() {
+        if (!allowInline) return
         isInline = true
         accumulatedScroll = 0f
     }
 
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-        // If behavior is Never, don't change state
-        if (inlineBehavior == FloatingTabBarInlineBehavior.Never) {
+        // If behavior is Never or inline collapse is disabled, don't change state
+        if (!allowInline || inlineBehavior == FloatingTabBarInlineBehavior.Never) {
             return Offset.Zero
         }
 
@@ -866,7 +869,6 @@ private fun SharedTransitionScope.ExpandedTabs(
                     .clip(shapes.tabBarShape)
                     .then(tabBarContentModifier())
                     .padding(contentPadding)
-                    .animateContentSize()
             ) {
                 if (showPill && (!glassPill || pill.isFlat)) {
                     FlatSelectionPill(

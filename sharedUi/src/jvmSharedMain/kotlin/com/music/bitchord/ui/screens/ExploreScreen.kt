@@ -77,6 +77,14 @@ fun ExploreScreen(
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val columns = moodColumns(maxWidth)
+            val successData = (state as? UiState.Success)?.data
+            val rows = remember(successData, columns) {
+                successData
+                    ?.flatMap(MoodGenreSection::items)
+                    ?.distinctBy { it.browseId to it.params }
+                    ?.chunked(columns)
+                    .orEmpty()
+            }
             LazyColumn(
                 state = listState,
                 contentPadding = contentPadding,
@@ -107,10 +115,11 @@ fun ExploreScreen(
                     is UiState.Success -> {
                         // Moods and genres read as one grid; the server's
                         // grouping only decides the order.
-                        val rows = state.data.flatMap(MoodGenreSection::items)
-                            .distinctBy { it.browseId to it.params }
-                            .chunked(columns)
-                        items(rows, key = { row -> row.first().let { "${it.browseId}|${it.params}" } }) { row ->
+                        items(
+                            rows,
+                            key = { row -> row.first().let { "${it.browseId}|${it.params}" } },
+                            contentType = { "mood_genre_row" },
+                        ) { row ->
                             MoodGenreRow(row = row, columns = columns, onCategoryClick = onCategoryClick)
                         }
                     }

@@ -730,6 +730,7 @@ fun DetailScreen(
                         )
                         BoxWithConstraints {
                             val columnWidth = trackColumnWidth(maxWidth)
+                            val topColumns = remember(top) { top.chunked(SONGS_PER_COLUMN) }
                             val topSongsState = rememberLazyListState()
                             LazyRow(
                                 state = topSongsState,
@@ -737,13 +738,21 @@ fun DetailScreen(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 flingBehavior = rememberSnapFlingBehavior(lazyListState = topSongsState),
                             ) {
-                                items(top.chunked(SONGS_PER_COLUMN)) { column ->
+                                itemsIndexed(
+                                    topColumns,
+                                    key = { colIndex, column ->
+                                        val first = column.firstOrNull()
+                                        "top:$colIndex:${first?.videoId ?: first?.title.orEmpty()}"
+                                    },
+                                    contentType = { _, _ -> "artist_top_column" },
+                                ) { colIndex, column ->
                                     Column(Modifier.width(columnWidth)) {
-                                        column.forEach { song ->
+                                        column.forEachIndexed { rowIndex, song ->
+                                            val songIndex = colIndex * SONGS_PER_COLUMN + rowIndex
                                             CompactSongRow(
                                                 song = song,
                                                 palette = palette,
-                                                onClick = { onSongClick(top, top.indexOf(song)) },
+                                                onClick = { onSongClick(top, songIndex) },
                                                 onLongPress = { onSongLongPress(song) },
                                                 downloadedTint = downloadedTint,
                                                 isCurrent = isCurrentRow(song),
@@ -839,7 +848,11 @@ fun DetailScreen(
             }
 
             // Albums / Singles & EPs carousels (artist pages).
-            items(page.sections) { shelf ->
+            itemsIndexed(
+                page.sections,
+                key = { sectionIndex, shelf -> "section:$sectionIndex:${shelf.title}" },
+                contentType = { _, _ -> "artist_section" },
+            ) { _, shelf ->
                 val canShowAll = shelf.items.size > ARTIST_ROW_MAX_ITEMS
                 val displayItems = remember(shelf.items) {
                     if (canShowAll) shelf.items.take(ARTIST_ROW_MAX_ITEMS) else shelf.items
@@ -858,7 +871,13 @@ fun DetailScreen(
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                         flingBehavior = rememberSnapFlingBehavior(lazyListState = carouselState),
                     ) {
-                        items(displayItems) { item ->
+                        itemsIndexed(
+                            displayItems,
+                            key = { itemIndex, item ->
+                                "artist_item:$itemIndex:${item.browseId ?: item.videoId ?: item.title}"
+                            },
+                            contentType = { _, item -> if (item.isVideo) "video_card" else "shelf_card" },
+                        ) { _, item ->
                             SectionCard(
                                 item = item,
                                 palette = palette,

@@ -1060,6 +1060,54 @@ private fun BitChordApp(
     }
     val controller = rememberMediaController()
     val player = rememberPlayerState(controller)
+    val hasActiveSong = player.song != null
+    navBarScroll.allowInline = hasActiveSong
+    LaunchedEffect(hasActiveSong) {
+        if (!hasActiveSong) navBarScroll.expand()
+    }
+    val uploadConflict by com.music.bitchord.data.webdav.WebDavUploads.conflict.collectAsStateWithLifecycle()
+    val dacVolumeLevel by com.music.bitchord.player.DacVolume.level.collectAsStateWithLifecycle()
+    val pageHazeRequested =
+        (songActions != null && !(menuFromPlayer && showNowPlaying && hasActiveSong)) ||
+            songMenuOrigin != null ||
+            browseActions != null ||
+            browseMenuOrigin != null ||
+            (showUpdateDialog && onboardingComplete && updateNotice != null) ||
+            showLyricsSources ||
+            songSortMenuOpen ||
+            folderMenuOpen ||
+            showAccountSelector ||
+            showAppLanguage ||
+            showTranslationLanguage ||
+            showListenBrainzLogin ||
+            showLastfmLogin ||
+            showWebDavEditor ||
+            showSmbEditor ||
+            showSpotifyImportDialog ||
+            uploadConflict != null ||
+            discordDialog != null ||
+            editingPartyServer ||
+            editingSignatureApi ||
+            confirmBitPerfect != null ||
+            confirmFixedVolume ||
+            driveAlerts.disconnect ||
+            driveAlerts.remove != null ||
+            driveAlerts.restore != null ||
+            driveAlerts.renaming != null ||
+            dacVolumeLevel != null
+    var pageHazeLinger by remember { mutableStateOf(false) }
+    LaunchedEffect(pageHazeRequested) {
+        if (pageHazeRequested) {
+            pageHazeLinger = true
+        } else if (pageHazeLinger) {
+            delay(300L)
+            pageHazeLinger = false
+        }
+    }
+    // Skip capturing a duplicate full-screen Haze offscreen layer on every
+    // scroll frame when Liquid Glass already uses LayerBackdrop and no
+    // Haze-backed overlay or progressive blur needs page pixels.
+    val attachPageHaze = !glassSamplesBackdrop || progressiveBlur || pageHazeRequested || pageHazeLinger
     val queueUndo by QueueScreenUndo.notice.collectAsStateWithLifecycle()
     // A music video's picture follows this controller's clock — see [MusicVideoEngine].
     DisposableEffect(controller) {
@@ -2969,7 +3017,7 @@ private fun BitChordApp(
                         }
                     },
                     modifier = Modifier
-                        .hazeSource(hazeState)
+                        .then(if (attachPageHaze) Modifier.hazeSource(hazeState) else Modifier)
                         .then(
                             if (glassActive) {
                                 Modifier
@@ -5836,7 +5884,6 @@ private fun BitChordApp(
         // and mini player like every other alert. Backing out is a skip —
         // leaving the batch suspended on a dismissed dialog would hang the
         // upload with no way to reach the question again.
-        val uploadConflict by com.music.bitchord.data.webdav.WebDavUploads.conflict.collectAsStateWithLifecycle()
         uploadConflict?.let { req ->
             var applyToAll by remember(req) { mutableStateOf(false) }
             val answer: (com.music.bitchord.data.webdav.WebDavUploads.Choice) -> Unit = { choice ->
