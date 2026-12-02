@@ -11,7 +11,6 @@ import android.webkit.CookieManager
 import com.music.bitchord.data.innertube.potoken.PoTokenGenerator
 import com.music.bitchord.data.innertube.potoken.PoTokenWebView
 import com.music.bitchord.data.settings.AppSettings
-import com.music.bitchord.data.sources.SourceResolver
 
 /**
  * The phone's answers to what the shared stream resolution asks of its
@@ -35,10 +34,7 @@ object AndroidStreamHooks {
                 }
             }
         }
-        TrackLog.sourcesLine = {
-            "sources: substitution=${SourceResolver.canSubstituteForYouTube()} " +
-                "request=${SourceResolver.requestForNow()}"
-        }
+        TrackLog.sourcesLine = { "sources: youtube" }
         TrackLog.headerLines = {
             listOf(
                 "build: ${BuildConfig.VERSION_NAME} (${BuildConfig.BUILD_TYPE})",

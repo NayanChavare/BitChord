@@ -15,7 +15,9 @@ import coil3.request.allowHardware
 import coil3.request.crossfade
 import coil3.svg.SvgDecoder
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
+import java.util.concurrent.TimeUnit
 import com.music.bitchord.auth.AuthStore
 import com.music.bitchord.data.DebugLog
 import com.music.bitchord.data.YouTubeThumbnailFallback
@@ -31,7 +33,6 @@ import com.music.bitchord.data.spotify.SpotifyLibrary
 import com.music.bitchord.playback.AudioCache
 import com.music.bitchord.playback.LastPlayed
 import com.music.bitchord.playback.BoundedContextPersistence
-import com.music.bitchord.playback.OriginalVersion
 import com.music.bitchord.data.innertube.Innertube
 import com.music.bitchord.data.innertube.AndroidStreamHooks
 import com.music.bitchord.data.listentogether.ListenTogether
@@ -39,7 +40,6 @@ import com.music.bitchord.data.scrobbling.LastFM
 import com.music.bitchord.data.scrobbling.ScrobbleRetry
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.SearchHistory
-import com.music.bitchord.data.sources.SourceRegistry
 import com.music.bitchord.data.stats.ArtistFacts
 import com.music.bitchord.data.stats.ListeningStats
 import com.music.bitchord.download.Downloads
@@ -93,12 +93,6 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
             java.util.logging.LogManager.getLogManager().reset()
             java.util.logging.Logger.getLogger("").level = java.util.logging.Level.OFF
         }
-        // Compose re-votes the window's frame rate from dispatchDraw on every
-        // frame (API 35+), and Samsung's View logs each vote together with a
-        // stack walk of its caller: measured on an S22, 8,000 lines in two
-        // minutes, two stack traces built on the main thread per frame. The app
-        // asks for its refresh rate itself (MainActivity.applyPerformanceMode),
-        // so those votes buy nothing — and they kept resetting that request.
         ComposeUiFlags.isAdaptiveRefreshRateEnabled = false
         // The Spotify library and import live in the shared module; the tokens are the WebView's.
         SpotifyLibrary.auth = SpotifyLibrary.Auth {
@@ -120,7 +114,6 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         // threads racing to create it. Joined before onCreate returns, so
         // nothing that runs after startup can see any of them half open.
         val backgroundInit = thread(name = "startup-init") {
-            SourceRegistry.init(this)
             AndroidStreamHooks.initInnerTubeX(this)
             // Its own directory: canvas clips are looping video, not audio, and
             // belong in a cache AudioCache's own limit and eviction policy were
@@ -154,14 +147,6 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         // The durable scrobble queue: it has to be open before the first listen
         // can be accepted, and delivery starts from the flush below.
         ScrobbleRetry.install(this)
-        // After AppSettings: fetches Automix's models as soon as Automix is on,
-        // rather than waiting for the first song it would mix.
-        com.music.bitchord.playback.smart.AutomixModels.install(this)
-        // Restores the addon token, so the first search after a process restart
-        // doesn't have to attest the device again.
-        com.music.bitchord.data.sources.addon.AddonAuth.init(this)
-        // Before anything resolves a track: an addon with `checkValidLossless`
-        // is gated on this, and the gate reads "no" until it has looked.
         com.music.bitchord.playback.audio.LosslessOutput.init(this)
         // Restores a party this device is still a member of, so a process death
         // mid-session is something the rest of the party never sees. The socket
@@ -172,10 +157,6 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         LastPlayed.init(this)
         BoundedContextPersistence.init(this)
         com.music.bitchord.playback.PartyPersonalQueueStash.init(this)
-        // Which tracks the listener has reverted to YouTube's own upload. Read
-        // by [Song.toMediaItem], so it has to be open before the restart
-        // snapshot below is turned back into queue items.
-        OriginalVersion.init(this)
         // What's already saved to Downloads, and the playlist sync that reads
         // it. Both parsed on their own thread: [Downloads.init] decodes three
         // JSON blobs whose size follows the size of someone's download library,
@@ -261,12 +242,15 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
      */
     private val coilHttpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
+            .connectionPool(ConnectionPool(4, 30, TimeUnit.SECONDS))
+            .connectTimeout(8, TimeUnit.SECONDS)
+            .readTimeout(15, TimeUnit.SECONDS)
             .addInterceptor { chain ->
                 chain.proceed(
                     chain.request().newBuilder()
                         .header(
                             "User-Agent",
-                            "BitChord/${BuildConfig.VERSION_NAME} (Android; +https://github.com/kushagrasinghx/BitChord)",
+                            "BitChord/${BuildConfig.VERSION_NAME} (Android; +https://github.com/NayanChavare/BitChord)",
                         )
                         .build(),
                 )
@@ -311,7 +295,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
             .diskCache {
                 DiskCache.Builder()
                     .directory(cacheDir.resolve("image_cache"))
-                    .maxSizeBytes(100L * 1024 * 1024)
+                    .maxSizeBytes(256L * 1024 * 1024)
                     .build()
             }
             // Covers arriving with a hard cut read as the list flickering as

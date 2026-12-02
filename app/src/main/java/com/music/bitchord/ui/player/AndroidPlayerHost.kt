@@ -1,6 +1,5 @@
 package com.music.bitchord.ui.player
 
-import com.music.bitchord.wear.WearBridge
 import android.content.Context
 import android.database.ContentObserver
 import android.media.AudioManager
@@ -26,7 +25,6 @@ import com.music.bitchord.data.settings.LastPlayerScreen
 import com.music.bitchord.playback.MusicOnlyPlayback
 import com.music.bitchord.playback.AudioOutputStatus
 import com.music.bitchord.playback.AudioRouting
-import com.music.bitchord.playback.AutoMixVisualFeed
 import com.music.bitchord.playback.audio.bitperfect.BitPerfectOutput
 import com.music.bitchord.playback.audio.bitperfect.DacVolume
 import com.music.bitchord.playback.cast.CastController
@@ -60,21 +58,6 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val main = Handler(Looper.getMainLooper())
 
-    override val autoMixVisualState get() = AutoMixVisualFeed.state
-
-    override fun onAutoMixScrubIntent() = AutoMixVisualFeed.cancel()
-
-    @Composable
-    override fun autoMixIncomingReveal(
-        eased: () -> Float,
-        reducedMotion: () -> Boolean,
-        generation: Long,
-        blur: Boolean,
-    ): Modifier = androidAutoMixIncomingReveal(eased, reducedMotion, generation, blur)
-
-    override val supportsAutoMixCanvas: Boolean get() = true
-
-
     override val settings: PlayerSettingsSource = object : PlayerSettingsSource {
         override val animatedCanvas get() = AppSettings.animatedCanvas
         override val audioQualityCellular get() = AppSettings.audioQualityCellular
@@ -95,34 +78,17 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val meteredConnection get() = AppSettings.meteredConnection
         override val streamCeilingOverride get() = AppSettings.streamCeilingOverride
         override val preferUsbDac get() = AppSettings.preferUsbDac
-        override val disableSpotifyCanvas get() = AppSettings.disableSpotifyCanvas
-        override val prioritizeSpotifyCanvas get() = AppSettings.effectivePrioritizeSpotifyCanvas
         override val reduceAnimation get() = AppSettings.reduceAnimation
         override val reduceDynamicBlur get() = AppSettings.reduceDynamicBlur
         override val disableBlendEffects get() = AppSettings.disableBlendEffects
         override val showNerdStats get() = AppSettings.showNerdStats
         override val showBestPart get() = AppSettings.showBestPart
         override val showListenTogetherButton get() = AppSettings.showListenTogetherButton
-        override val smartAnalysis get() = AppSettings.smartAnalysis
-        override val automixDetail get() = AppSettings.automixDetail
-        override val smartFadeEnabled get() = AppSettings.smartFadeEnabled
-        override val autoMixArtwork get() = AppSettings.autoMixArtwork
-        override val smartMixInProgress get() = AppSettings.smartMixInProgress
-        override val smartMixBlend get() = AppSettings.smartMixBlend
-        override val smartMixView get() = AppSettings.smartMixView
-        override val smartMixProgress get() = AppSettings.smartMixProgress
-        override val smartMixPreview get() = AppSettings.smartMixPreview
-        override val smartTransitionWindow get() = AppSettings.smartTransitionWindow
-        override val spotifyCanvasAutoHide get() = AppSettings.effectiveSpotifyCanvasAutoHide
         override val syncedLyrics get() = AppSettings.syncedLyrics
         override val translationLanguage get() = AppSettings.translationLanguage
         override val versionAlignmentInProgress get() = AppSettings.versionAlignmentInProgress
 
         override fun setLastPlayerScreen(value: LastPlayerScreen) = AppSettings.setLastPlayerScreen(value)
-        override fun setLyricsOffsetMs(value: Int) = AppSettings.setLyricsOffsetMs(value)
-        override fun setMixViewOpen(open: Boolean) {
-            AppSettings.mixViewOpen.value = open
-        }
     }
 
     override fun cachedCanvas(song: Song): CanvasArtwork? = CanvasRepository.cached(song)
@@ -163,10 +129,9 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
     override fun rememberAudioOutputs(): List<AudioOutputDevice> {
         val outputs = rememberAndroidAudioOutputs()
         val cast by CastController.state.collectAsStateWithLifecycle()
-        val watch by WearBridge.watchOutput.collectAsStateWithLifecycle()
         // While a receiver is the speaker no output of this phone is the one
-        // playing, so none of them is lit; the Cast or watch row is.
-        return if (cast.casting || watch.active) outputs.map { it.copy(isActive = false) } else outputs
+        // playing, so none of them is lit; the Cast row is.
+        return if (cast.casting) outputs.map { it.copy(isActive = false) } else outputs
     }
 
     @Composable
@@ -177,22 +142,6 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         // is let go of, and the music carries on here if it was playing.
         if (CastController.state.value.casting) CastController.disconnect(resumeHere = true)
         AudioRouting.select(id)
-        WearBridge.leaveWatchOutput()
-    }
-
-    override val watchOutput: StateFlow<WatchOutputUi> by lazy {
-        WearBridge.watchOutput
-            .map { WatchOutputUi(available = it.available, name = it.name, active = it.active) }
-            .stateIn(scope, SharingStarted.Eagerly, WatchOutputUi())
-    }
-
-    override fun refreshWatchOutput() = WearBridge.refreshWatchOutput(app)
-
-    override fun selectWatchOutput() {
-        // One speaker at a time: a receiver lets go first, quietly, and the
-        // watch picks the queue up from where the phone's player is.
-        if (CastController.state.value.casting) CastController.disconnect(resumeHere = false)
-        WearBridge.selectWatchOutput()
     }
 
     override val outputFormat: StateFlow<OutputFormatUi> by lazy {
@@ -233,6 +182,11 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
             LyricsTranslation.RomanizationResult.Unavailable -> LyricsRomanizationResult.Unavailable
         }
 
+    override suspend fun detectLyricsLanguage(
+        trackId: String,
+        lines: List<LyricLine>,
+    ): String? = LyricsTranslation.detectLanguage(trackId, lines)
+
     override fun showMessage(message: String) {
         main.post { Toast.makeText(app, message, Toast.LENGTH_SHORT).show() }
     }
@@ -247,14 +201,6 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
     @Composable
     override fun CastDialog(hazeState: HazeState, onDismiss: () -> Unit) =
         com.music.bitchord.ui.components.CastDialog(hazeState = hazeState, onDismiss = onDismiss)
-
-    @Composable
-    override fun AudioPipelineDialog(hazeState: HazeState, isPlaying: Boolean, onDismiss: () -> Unit) =
-        com.music.bitchord.ui.components.AudioPipelineDialog(
-            hazeState = hazeState,
-            onDismiss = onDismiss,
-            isPlaying = isPlaying,
-        )
 
     // The ⋯ menu's own material: a still of the player, blurred under each
     // panel exactly as [menuBackdropFrost] blurs it under the menu. Below
@@ -321,12 +267,10 @@ private class CastAwareVolume(
         system.level,
         CastController.volume,
         CastController.state.map { it.casting },
-        WearBridge.watchOutput,
         DacVolume.level,
-    ) { phone, receiver, casting, watch, dac ->
+    ) { phone, receiver, casting, dac ->
         when {
             casting -> receiver
-            watch.active -> watch.volume
             // Direct USB: the music stream no longer reaches the DAC, so its
             // own hardware volume is the only one that means anything.
             dac != null -> dac
@@ -338,7 +282,6 @@ private class CastAwareVolume(
     override fun set(level: Float) {
         when {
             CastController.state.value.casting -> CastController.setVolume(level)
-            WearBridge.watchOutput.value.active -> WearBridge.setWatchVolume(level)
             DacVolume.level.value != null -> DacVolume.set(level)
             else -> system.set(level)
         }

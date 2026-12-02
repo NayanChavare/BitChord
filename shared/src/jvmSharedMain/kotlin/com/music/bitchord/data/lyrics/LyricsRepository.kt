@@ -22,7 +22,6 @@ import java.util.concurrent.ConcurrentHashMap
  *  - [BetterLyrics] and [BiniLyrics] — Apple Music TTML,
  *    per-syllable, from independent hosts so one having a bad day
  *    doesn't cost the timing.
- *  - [LyricsPlus] — the YouLy+ backend; finest timing of the lot, flakiest hosting.
  *  - [SimpMusicLyrics] — keyed on the video id, so it can't fetch the wrong edit.
  *  - [Unison] — contributed rather than licensed; thin, and occasionally the
  *    only place a track exists.
@@ -47,8 +46,7 @@ import java.util.concurrent.ConcurrentHashMap
  * Everything above matches a *name*, and a name is ambiguous in a way that
  * matters: a single and its album cut share a title, an artist and very nearly
  * a length, and routinely differ in the words. An ISRC names one recording and
- * settles it. Two sources accept one — [BiniLyrics] and [LyricsPlus] — and
- * [BiniLyrics] is also the one that hands them out, reporting the ISRC of
+ * settles it. [BiniLyrics] accepts and hands out ISRCs, reporting the ISRC of
  * whatever its own search matched.
  *
  * So the recording is settled *before* anybody is asked for words: one small
@@ -213,7 +211,6 @@ object LyricsRepository {
             LyricsSource.LRC_RED -> LrcRed.lyrics(title, artist, durationMs, isrc, get)
             LyricsSource.BETTER_LYRICS -> BetterLyrics.lyrics(title, artist, durationMs, album)
             LyricsSource.BETTER_LYRICS_PORTATO -> BetterLyrics.portato(title, artist, durationMs, album)
-            LyricsSource.LYRICS_PLUS -> LyricsPlus.lyrics(title, artist, durationMs, album, isrc)
             LyricsSource.BINI_LYRICS ->
                 (hit?.let { BiniLyrics.lyricsFor(it, get) }
                     ?: BiniLyrics.lyrics(title, artist, durationMs, album, isrc, get))

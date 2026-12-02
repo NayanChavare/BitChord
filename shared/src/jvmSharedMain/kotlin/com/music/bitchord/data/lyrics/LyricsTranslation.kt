@@ -98,6 +98,17 @@ object LyricsTranslation {
             entries[key] = value
         }
     }
+    private val detectedLanguages = object {
+        private val entries = object : LinkedHashMap<String, String>(64, 0.75f, true) {
+            override fun removeEldestEntry(eldest: Map.Entry<String, String>) = size > 64
+        }
+
+        @Synchronized fun get(key: String): String? = entries[key]
+
+        @Synchronized fun put(key: String, value: String) {
+            entries[key] = value
+        }
+    }
 
     /**
      * Where translated lyrics are kept between runs — the phone's cache
@@ -552,6 +563,53 @@ object LyricsTranslation {
         val start = source.words.first().startMs
         return listOf(LyricWord(start, source.words.last().endMs, translated))
     }
+
+    /** Returns the canonical source language code (e.g. "en") for [lines], or null if unavailable. */
+    suspend fun detectLanguage(trackId: String, lines: List<LyricLine>): String? {
+        val sampleSlots = flatten(lines).filterNot { it.sectionHeader }.take(6)
+        if (sampleSlots.isEmpty()) return null
+        val sampleText = buildString {
+            for (slot in sampleSlots) {
+                if (length + slot.text.length > 400 && isNotEmpty()) break
+                if (isNotEmpty()) append('\n')
+                append(slot.text)
+            }
+        }.trim()
+        if (sampleText.isBlank()) return null
+
+        val key = "$trackId::${sampleText.hashCode()}"
+        detectedLanguages.get(key)?.let { return it }
+
+        val body = FormBody.Builder()
+            .add("client", "dict-chrome-ex")
+            .add("sl", "auto")
+            .add("tl", "en")
+            .add("dt", "t")
+            .add("q", sampleText)
+            .build()
+        val request = Request.Builder()
+            .url(ENDPOINT)
+            .header("User-Agent", "BitChord/2.0.0")
+            .header("Accept", "application/json")
+            .post(body)
+            .build()
+        val response = try {
+            client.newCall(request).awaitBody()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: IOException) {
+            return null
+        }
+        val detected = runCatching {
+            val root = json.parseToJsonElement(response).jsonArray
+            val source = root.getOrNull(2)?.jsonPrimitive?.contentOrNull.orEmpty()
+            canonicalLanguage(source).takeIf { it.isNotBlank() }
+        }.getOrNull() ?: return null
+        detectedLanguages.put(key, detected)
+        return detected
+    }
+
+    fun isSameLanguage(first: String, second: String): Boolean = sameLanguage(first, second)
 
     private fun canonicalLanguage(tag: String): String = when (
         Locale.forLanguageTag(tag.replace('_', '-')).language.lowercase(Locale.ROOT)

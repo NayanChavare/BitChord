@@ -135,6 +135,7 @@ import com.music.bitchord.data.lyrics.GrowingWord
 import com.music.bitchord.data.lyrics.LyricAlignment
 import com.music.bitchord.data.lyrics.LyricLine
 import com.music.bitchord.data.lyrics.LyricsSource
+import com.music.bitchord.data.lyrics.LyricsTranslation
 import com.music.bitchord.data.lyrics.translationLanguageName
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.Haptics
@@ -1684,14 +1685,27 @@ private fun Modifier.lyricParticles(
  */
 @Composable
 private fun LyricsSkeleton(modifier: Modifier = Modifier) {
-    val sweep = rememberInfiniteTransition(label = "lyricsSkeleton").animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            tween(SKELETON_PERIOD_MS, easing = LinearEasing),
-        ),
-        label = "sweep",
-    )
+    val foreground = rememberIsForeground()
+    val sweep = if (foreground) {
+        rememberInfiniteTransition(label = "lyricsSkeleton").animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                tween(SKELETON_PERIOD_MS, easing = LinearEasing),
+            ),
+            label = "sweep",
+        )
+    } else {
+        null
+    }
+    val colors = remember {
+        listOf(
+            Color.White.copy(alpha = 0.10f),
+            Color.White.copy(alpha = 0.26f),
+            Color.White.copy(alpha = 0.10f),
+        )
+    }
+    val staticColor = remember { Color.White.copy(alpha = 0.12f) }
     BoxWithConstraints(
         // No gutter of its own: the list this stands in for bleeds out to the
         // panel's full width and puts the gutter back as content padding, so
@@ -1712,24 +1726,20 @@ private fun LyricsSkeleton(modifier: Modifier = Modifier) {
                                 .fillMaxWidth(fraction)
                                 .height(SKELETON_BAR)
                                 .clip(RoundedCornerShape(4.dp))
-                                // Read in the draw block, not the body: a
-                                // pageful of these would otherwise recompose on
-                                // every frame, and all any of them needs per
-                                // frame is a fresh gradient.
                                 .drawWithCache {
-                                    val full = column.toPx()
-                                    val band = full * 0.45f
-                                    val startX = -band + sweep.value * (full + band * 2)
-                                    val brush = Brush.horizontalGradient(
-                                        colors = listOf(
-                                            Color.White.copy(alpha = 0.10f),
-                                            Color.White.copy(alpha = 0.26f),
-                                            Color.White.copy(alpha = 0.10f),
-                                        ),
-                                        startX = startX,
-                                        endX = startX + band,
-                                    )
-                                    onDrawBehind { drawRect(brush) }
+                                    if (sweep == null) {
+                                        onDrawBehind { drawRect(staticColor) }
+                                    } else {
+                                        val full = column.toPx()
+                                        val band = full * 0.45f
+                                        val startX = -band + sweep.value * (full + band * 2)
+                                        val brush = Brush.horizontalGradient(
+                                            colors = colors,
+                                            startX = startX,
+                                            endX = startX + band,
+                                        )
+                                        onDrawBehind { drawRect(brush) }
+                                    }
                                 },
                         )
                     }
@@ -3094,6 +3104,8 @@ internal class LyricsTranslationUi(
     val romanizationState: LyricsTranslationUiState,
     val showingTranslation: Boolean,
     val showingRomanization: Boolean,
+    /** Whether the lyrics already match the target translation language so translate/romanize controls should hide. */
+    val hideTranslationControls: Boolean,
     /** Bumped on every switch between versions — the particle motion's trigger. */
     val transition: Int,
     val reduceMotion: Boolean,
@@ -3154,6 +3166,15 @@ internal fun rememberLyricsTranslation(
     }
     val showingTranslation = lyricsDisplayMode == LyricsDisplayMode.Translated
     val showingRomanization = lyricsDisplayMode == LyricsDisplayMode.Romanized
+    var detectedSourceLanguage by remember(trackId, lyrics) { mutableStateOf<String?>(null) }
+    androidx.compose.runtime.LaunchedEffect(trackId, lyrics) {
+        val source = lyrics?.takeIf { it.isNotEmpty() } ?: return@LaunchedEffect
+        detectedSourceLanguage = PlayerPlatform.host.detectLyricsLanguage(trackId, source)
+    }
+    val matchesTargetLanguage =
+        (detectedSourceLanguage?.let { LyricsTranslation.isSameLanguage(it, translationLanguage) } == true) ||
+            translationState is LyricsTranslationUiState.SameLanguage
+    val hideTranslationControls = !showingTranslation && !showingRomanization && matchesTargetLanguage
     var translationTransition by remember(trackId) { mutableIntStateOf(0) }
     var translationJob by remember(trackId, translationLanguage, lyrics) {
         mutableStateOf<Job?>(null)
@@ -3321,6 +3342,7 @@ internal fun rememberLyricsTranslation(
         romanizationState = romanizationState,
         showingTranslation = showingTranslation,
         showingRomanization = showingRomanization,
+        hideTranslationControls = hideTranslationControls,
         transition = translationTransition,
         reduceMotion = reduceTranslationMotion,
         status = status,

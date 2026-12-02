@@ -135,23 +135,6 @@ fun SongActionsMenu(
     onRemoveFromHistory: (() -> Unit)? = null,
     showSleepTimer: Boolean = false,
     /**
-     * Sends the playing track back to YouTube's own upload, and keeps it there.
-     * Offered for any player item that has one behind it — a substituted copy
-     * can be the wrong recording from the first second, not only after a
-     * visible upgrade. See
-     * [com.music.bitchord.playback.hasYouTubeOriginal].
-     */
-    onRollbackToOriginal: (() -> Unit)? = null,
-    /**
-     * The way back from a revert: available only for a player item the listener
-     * has pinned to YouTube's own upload, where nothing will go looking for a
-     * better copy again until they ask.
-     * See [com.music.bitchord.playback.OriginalVersion].
-     */
-    onUpgradeQuality: (() -> Unit)? = null,
-    /** Keeps the upgrade row visible but untappable while its lookup is running. */
-    upgradeQualityInProgress: Boolean = false,
-    /**
      * Switches the playing track between its video and audio-only cuts. Null
      * hides the row — offered for the playing track only. See
      * [com.music.bitchord.playback.PlaybackService.smoothSwapCurrentTrackVersion].
@@ -165,25 +148,6 @@ fun SongActionsMenu(
      */
     audioVersionMissing: Boolean = false,
     onShare: (() -> Unit)? = null,
-    /**
-     * Copies what the app logged while starting this track. Null everywhere
-     * except the player, where "this track" means something.
-     */
-    onCopyLog: (() -> Unit)? = null,
-    /** Opens the timing control offered only by the main player's menu. */
-    onLyricsOffset: (() -> Unit)? = null,
-    /**
-     * Opens the Automix mix popup on the next transition. Null hides the row —
-     * the player passes one only while Automix is on.
-     */
-    onAutomixOverview: (() -> Unit)? = null,
-    /**
-     * True while a lookup for this track's album/artist ids is still in
-     * flight, so it isn't yet known whether "Open album" and "Open artist"
-     * belong on this menu at all. Only the player ever opens a menu before
-     * it knows; everywhere else this is simply false, and the two rows behave
-     * as before — present when the id is there, absent when it never was.
-     */
     resolvingLinks: Boolean = false,
     /** Queue rows already belong to the queue, so hide its insertion actions. */
     fromQueue: Boolean = false,
@@ -249,27 +213,9 @@ fun SongActionsMenu(
         // a substituted copy, the other for a track held on YouTube's own —
         // and between them they are the whole of the choice, which is why they
         // sit in the same group.
-        if (onRollbackToOriginal != null || onUpgradeQuality != null || onToggleAudioVersion != null) {
+        if (onToggleAudioVersion != null) {
             if (startsGroup()) IosMenuSeparator()
-            (onRollbackToOriginal ?: onUpgradeQuality)?.let {
-                ActionRow(
-                    icon = if (onRollbackToOriginal != null) SfIcons.Revert else SfIcons.Upgrade,
-                    label = stringResource(
-                        if (onRollbackToOriginal != null) {
-                            R.string.revert_to_original
-                        } else {
-                            R.string.upgrade_quality
-                        },
-                    ),
-                    accent = palette.accent,
-                    enabled = onRollbackToOriginal != null || !upgradeQualityInProgress,
-                    onClick = it,
-                )
-            }
-            // Which recording, not which quality — a different question from
-            // the row above, so it sits right under it rather than merged
-            // into it.
-            onToggleAudioVersion?.let {
+            onToggleAudioVersion.let {
                 ActionRow(
                     icon = if (isAudioVersion) SfIcons.Video else SfIcons.MusicNote,
                     label = stringResource(
@@ -386,41 +332,14 @@ fun SongActionsMenu(
 
         // The player's own: about the track playing right now rather than
         // about the song as a thing in a library.
-        if (showSleepTimer || onLyricsOffset != null || onAutomixOverview != null || onCopyLog != null) {
+        if (showSleepTimer) {
             if (startsGroup()) IosMenuSeparator()
-            if (showSleepTimer) {
-                ActionRow(
-                    icon = SfIcons.SleepTimer,
-                    label = stringResource(R.string.sleep_timer),
-                    value = sleepTimerStatus(),
-                    accent = palette.accent,
-                ) { pickingSleepTimer = true }
-            }
-            // The same popup "Mixing" opens mid-blend, on the transition
-            // still to come.
-            onAutomixOverview?.let {
-                ActionRow(
-                    icon = SfIcons.GraphicEq,
-                    label = stringResource(R.string.automix_overview),
-                    accent = palette.accent,
-                    onClick = it,
-                )
-            }
-            // Local files and completed downloads use the same player lyric
-            // clock (including embedded synced lyrics), so they need this
-            // control just as much as streamed songs do.
-            onLyricsOffset?.let {
-                ActionRow(
-                    icon = SfIcons.Sliders,
-                    label = stringResource(R.string.lyrics_offset),
-                    accent = palette.accent,
-                    onClick = it,
-                )
-            }
-            // Last: the one row here nobody reaches for by accident.
-            onCopyLog?.let {
-                ActionRow(SfIcons.Bug, stringResource(R.string.copy_log), accent = palette.accent, onClick = it)
-            }
+            ActionRow(
+                icon = SfIcons.SleepTimer,
+                label = stringResource(R.string.sleep_timer),
+                value = sleepTimerStatus(),
+                accent = palette.accent,
+            ) { pickingSleepTimer = true }
         }
     }
 

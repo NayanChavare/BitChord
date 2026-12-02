@@ -440,15 +440,21 @@ object StreamResolver {
 
     private suspend fun resolveUncached(videoId: String): Stream {
         val resolveStart = MonotonicClock.nowMs()
+        val uploaded = UploadedTracks.contains(videoId)
         val stream = try {
-            timed("$videoId InnerTubeX") { innerTubeXStreamAllowingUploads(videoId) }
-                ?.let { found ->
-                    // A live broadcast's adaptive URL is one window of a stream
-                    // that keeps growing: it plays the few seconds that exist
-                    // and then ends. Live is played from its HLS playlist.
-                    if (!isLiveUrl(found.url)) found
-                    else timed("$videoId live HLS") { liveHlsStream(videoId) } ?: found
+            (if (!uploaded) {
+                timed("$videoId MorpheSpoof") {
+                    morpheStream(videoId, maxKbps(), requireM4a = false)
                 }
+            } else null)
+                ?: timed("$videoId InnerTubeX") { innerTubeXStreamAllowingUploads(videoId) }
+                    ?.let { found ->
+                        // A live broadcast's adaptive URL is one window of a stream
+                        // that keeps growing: it plays the few seconds that exist
+                        // and then ends. Live is played from its HLS playlist.
+                        if (!isLiveUrl(found.url)) found
+                        else timed("$videoId live HLS") { liveHlsStream(videoId) } ?: found
+                    }
                 ?: run {
                     TrackLog.w(TAG, "InnerTubeX found no usable stream for $videoId; falling back to extraction")
                     timed("$videoId newPipeStream") { newPipeStream(videoId, ::pickForQuality) }
@@ -500,6 +506,33 @@ object StreamResolver {
         }
         TrackLog.d(TAG, "TIMING $videoId total resolve: ${MonotonicClock.nowMs() - resolveStart}ms")
         return stream
+    }
+
+    private suspend fun morpheStream(
+        videoId: String,
+        maxKbps: Int,
+        requireM4a: Boolean = false,
+    ): Stream? {
+        val skip = mutableSetOf<MorpheSpoofResolver.SpoofClient>()
+        repeat(MORPHE_ATTEMPTS) {
+            val (client, format) = try {
+                MorpheSpoofResolver.resolveCandidate(videoId, maxKbps, requireM4a, skip)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                TrackLog.w(TAG, "Morphe spoof resolve failed for $videoId: ${e.message}")
+                return null
+            } ?: return null
+            val verdict = timed("$videoId Morphe ${client.id} probe") { probe(format.url) }
+            if (verdict == Probe.OK) {
+                TrackLog.d(TAG, "resolved $videoId via Morphe ${client.id} @ ${format.kbps}kbps")
+                return Stream(format.url, format.kbps, format.mimeType, format.loudnessDb)
+            }
+            TrackLog.w(TAG, "Morphe ${client.id} minted an unusable URL for $videoId: $verdict")
+            if (verdict == Probe.REFUSED) MorpheSpoofResolver.demote(client)
+            skip += client
+        }
+        return null
     }
 
     /**
@@ -597,8 +630,11 @@ object StreamResolver {
 
     /** The headers a media fetch for [url] must carry to match whoever minted it. */
     fun mediaHeadersFor(url: String): Map<String, String> =
-        InnerTubeXResolver.headersFor(url) ?: PlayerClient.forStreamUrl(url).mediaHeaders()
+        InnerTubeXResolver.headersFor(url)
+            ?: MorpheSpoofResolver.headersFor(url)
+            ?: PlayerClient.forStreamUrl(url).mediaHeaders()
 
+    private const val MORPHE_ATTEMPTS = 3
     private const val INNERTUBEX_ATTEMPTS = 3
 
     /** Logs how long [block] took, whatever it returns — a timing probe, not a control flow change. */
@@ -718,8 +754,11 @@ object StreamResolver {
             // has no ceiling of its own. Within the setting's ceiling it is the
             // answer; above it (best Opus over Standard's 128kbps) extraction
             // below can pick the lower rung, and this is kept as the fallback.
-            val found = innerTubeXStreamAllowingUploads(videoId, maxKbps, requireM4a)
-                ?.takeIf { if (requireM4a) it.downloadExtension == "m4a" else it.downloadExtension == "webm" }
+            val found = (if (!UploadedTracks.contains(videoId)) {
+                morpheStream(videoId, maxKbps, requireM4a)
+            } else null)
+                ?: innerTubeXStreamAllowingUploads(videoId, maxKbps, requireM4a)
+                    ?.takeIf { if (requireM4a) it.downloadExtension == "m4a" else it.downloadExtension == "webm" }
             if (found != null) {
                 offered = true
                 if (found.kbps <= maxKbps) return@withContext found

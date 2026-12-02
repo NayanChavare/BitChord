@@ -74,11 +74,30 @@ data class PlayerClient(
                 "(Linux; U; Android 15; en_US; Pixel 9 Pro; Build/AP4A.250205.002) gzip",
         )
 
+        private val ANDROID_MUSIC_REEL = PlayerClient(
+            clientName = "ANDROID_MUSIC",
+            clientVersion = "9.05.52",
+            userAgent = "com.google.android.apps.youtube.music/9.05.52 (Linux; U; Android 15) gzip",
+        )
+
+        private val ANDROID_MUSIC_NO_SDK = PlayerClient(
+            clientName = "ANDROID_MUSIC",
+            clientVersion = "7.12.52",
+            userAgent = "com.google.android.apps.youtube.music/7.12.52 (Linux; U; Android 15) gzip",
+        )
+
         private val ANDROID_VR = PlayerClient(
             clientName = "ANDROID_VR",
             clientVersion = "1.65.10",
             userAgent = "com.google.android.apps.youtube.vr.oculus/1.65.10 " +
                 "(Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip",
+        )
+
+        private val ANDROID_VR_PICO = PlayerClient(
+            clientName = "ANDROID_VR",
+            clientVersion = "1.64.34",
+            userAgent = "com.google.android.apps.youtube.vr.pico/1.64.34 " +
+                "(Linux; U; Android 10; Pico A8110 Build/QQ3A.200805.001) gzip",
         )
 
         private val ANDROID_VR_LEGACY = ANDROID_VR.copy(
@@ -124,9 +143,16 @@ data class PlayerClient(
             return when {
                 name.startsWith("IOS") ->
                     if (version == IOS_RECENT.clientVersion) IOS_RECENT else IOS
-                name == "ANDROID_VR" ->
-                    if (version == ANDROID_VR_LEGACY.clientVersion) ANDROID_VR_LEGACY else ANDROID_VR
-                name == "ANDROID_MUSIC" -> ANDROID_MUSIC
+                name == "ANDROID_VR" -> when (version) {
+                    ANDROID_VR_PICO.clientVersion -> ANDROID_VR_PICO
+                    ANDROID_VR_LEGACY.clientVersion -> ANDROID_VR_LEGACY
+                    else -> ANDROID_VR
+                }
+                name == "ANDROID_MUSIC" -> when (version) {
+                    ANDROID_MUSIC_REEL.clientVersion -> ANDROID_MUSIC_REEL
+                    ANDROID_MUSIC_NO_SDK.clientVersion -> ANDROID_MUSIC_NO_SDK
+                    else -> ANDROID_MUSIC
+                }
                 name.startsWith("ANDROID") -> ANDROID
                 name.startsWith("TVHTML5") -> TVHTML5
                 name == "WEB_REMIX" -> WEB_REMIX

@@ -35,12 +35,9 @@
 -keep class com.grack.nanojson.** { *; }
 -keep class org.jsoup.** { *; }
 -keep class com.metrolist.** { *; }
--keep class com.dokar.quickjs.** { *; }
 
 # ---- Native and crypto --------------------------------------------------------
-# ONNX Runtime and QuickJS are called from JNI, which R8 cannot see. SMBJ picks
-# its authenticators and event bus handlers reflectively.
--keep class ai.onnxruntime.** { *; }
+# SMBJ picks its authenticators and event bus handlers reflectively.
 -keep class com.hierynomus.** { *; }
 -keep class net.engio.mbassy.** { *; }
 # BouncyCastle needs no keep rule: SMBJ (BCSecurityProvider), libadb (pairing's
@@ -84,13 +81,3 @@
 -dontwarn javax.script.**
 -dontwarn jdk.dynalink.**
 -dontwarn org.ietf.jgss.**
-
-# ---- "BitChord for Wear OS": the ADB client that installs the watch app ----
-# libadb-android drives the pairing and transport through Conscrypt and SPAKE2,
-# both of which reach their native halves by name.
--keep class io.github.muntashirakon.adb.** { *; }
--keep class org.conscrypt.** { *; }
--keep class com.android.org.conscrypt.** { *; }
--dontwarn org.conscrypt.**
--dontwarn com.android.org.conscrypt.**
--dontwarn io.github.muntashirakon.adb.**

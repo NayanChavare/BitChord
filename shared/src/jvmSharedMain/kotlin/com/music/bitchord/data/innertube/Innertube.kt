@@ -1376,4 +1376,18 @@ object Innertube {
             .joinToString("") { "%02x".format(Locale.ROOT, it) }
         return "SAPISIDHASH ${timestamp}_$digest"
     }
+
+    internal suspend fun sessionAuthHeaders(origin: String = MUSIC_ORIGIN): Map<String, String> {
+        val c = cookie ?: return emptyMap()
+        ensureSessionScope()
+        val session = scope
+        return buildMap {
+            put("Cookie", c)
+            put("X-Goog-AuthUser", authUserFor(session))
+            pageIdFor(session)?.let { put("X-Goog-PageId", it) }
+            sapisidFrom(c)?.let { put("Authorization", sapisidHash(it, origin)) }
+        }
+    }
+
+    internal fun currentDataSyncId(): String? = dataSyncIdFor(scope)
 }

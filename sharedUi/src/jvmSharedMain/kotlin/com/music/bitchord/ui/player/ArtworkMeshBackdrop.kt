@@ -112,23 +112,17 @@ fun rememberFullArtworkBlurImage(
     imageUrl: String?,
     artPx: Int = CARD_ART_PX,
     prepare: Boolean = true,
-): ImageBitmap? = rememberFullArtworkBlurImage(imageUrl, artPx, prepare, seed = null)
-
-@Composable
-internal fun rememberFullArtworkBlurImage(
-    imageUrl: String?, artPx: Int, prepare: Boolean, seed: ImageBitmap?,
-    currentSelectionOnly: Boolean = false,
 ): ImageBitmap? {
     val context = LocalPlatformContext.current
-    var loaded by remember { mutableStateOf(imageUrl to (seed ?: cachedFullArtworkBlur(imageUrl))) }
+    var loaded by remember(imageUrl) { mutableStateOf(cachedFullArtworkBlur(imageUrl)) }
 
-    LaunchedEffect(imageUrl, artPx, prepare, seed) {
-        val image = seed ?: cachedFullArtworkBlur(imageUrl) ?: if (prepare && imageUrl != null) {
+    LaunchedEffect(imageUrl, artPx, prepare) {
+        val image = cachedFullArtworkBlur(imageUrl) ?: if (prepare && imageUrl != null) {
             loadFullArtworkBlur(context, imageUrl, artPx)
         } else null
-        loaded = imageUrl to image
+        loaded = image
     }
-    return if (currentSelectionOnly && loaded.first != imageUrl) cachedFullArtworkBlur(imageUrl) else loaded.second
+    return loaded
 }
 
 private suspend fun loadFullArtworkBlur(context: PlatformContext, imageUrl: String, artPx: Int): ImageBitmap? {
@@ -152,64 +146,6 @@ private fun artworkPixelsRequest(
     .forPixelAccess()
     .build()
 
-/** Warms one incoming cover. Call on Main, like the effects that own the URL-keyed ambient caches. */
-suspend fun prefetchAutoMixArtwork(
-    context: PlatformContext,
-    imageUrl: String,
-    generation: Long,
-    prepareCover: (Long) -> Boolean,
-    prepareMiniCover: (Long) -> Boolean,
-    isStillArmed: (Long) -> Boolean,
-) = coroutineScope {
-    if (!isStillArmed(generation) || (!prepareCover(generation) && !prepareMiniCover(generation))) return@coroutineScope
-    val loader = SingletonImageLoader.get(context)
-    fun wantsCover() = isStillArmed(generation) && prepareCover(generation)
-    fun wantsMiniCover() = isStillArmed(generation) && prepareMiniCover(generation)
-
-    // The mini surfaces derive their target from layout constraints. Warm their URL
-    // with an inexact row-sized decode, using the same crop scale as AsyncImage.
-    val miniJob = launch {
-        if (!wantsMiniCover()) return@launch
-        val mini = loader.execute(
-            ImageRequest.Builder(context)
-                .data(imageUrl.artworkAt(ROW_ART_PX))
-                .size(ROW_ART_PX)
-                .scale(Scale.FILL)
-                .precision(Precision.INEXACT)
-                .build(),
-        )
-        if (mini is SuccessResult && wantsMiniCover()) AutoMixPreparedCover.retainMini(generation, mini)
-    }
-
-    if (!wantsCover()) return@coroutineScope
-    val ambient = PreparedAutoMixAmbient(generation, imageUrl)
-    preparedAutoMixAmbient = ambient
-    if (meshCache[imageUrl] == null) {
-        val request = artworkPixelsRequest(context, imageUrl, ART_PX, MESH_PX)
-        val result = loader.execute(request)
-        (result as? SuccessResult)?.image?.toImageBitmap()?.let { cacheStillMesh(imageUrl, it) }
-    }
-    if (!wantsCover()) return@coroutineScope
-    ambient.mesh = meshCache[imageUrl]
-    if (fullBlurCache[imageUrl] == null) loadFullArtworkBlur(context, imageUrl, ART_PX)
-    if (!wantsCover()) return@coroutineScope
-    ambient.blur = fullBlurCache[imageUrl]
-    val palette = prefetchArtworkPalette(context, imageUrl)
-    if (wantsCover()) ambient.palette = palette
-
-    // Coil can give different decode sizes the same key. Leave the full-player
-    // cover in that slot when URLs coincide; retain the mini decode separately.
-    miniJob.join()
-    if (!wantsCover()) return@coroutineScope
-    val cover = loader.execute(
-        playerCoverRequest(context, imageUrl.artworkAt(ART_PX))
-            .scale(Scale.FILL)
-            .precision(Precision.INEXACT)
-            .build(),
-    )
-    if (cover is SuccessResult && wantsCover()) AutoMixPreparedCover.retain(generation, cover)
-}
-
 /**
  * The player's backdrop wherever there is no sleeve to hang a mesh off: the
  * lyrics, the queue and a tablet — and the main player too under
@@ -229,32 +165,21 @@ fun FullArtworkBlurBackdrop(
     image: ImageBitmap?,
     modifier: Modifier = Modifier,
 ) {
-    FullArtworkBlurBackdrop(image, modifier, mix = null, currentIsOutgoing = false)
-}
-
-@Composable
-internal fun FullArtworkBlurBackdrop(
-    image: ImageBitmap?, modifier: Modifier, mix: AutoMixAmbientMix?, currentIsOutgoing: Boolean,
-    immediate: Boolean = false,
-) {
     Box(modifier = modifier.fillMaxSize().background(FallbackBackdrop)) {
-        val history = remember { BlurLayers() }
-        val heldTarget = remember(mix) {
-            if (mix == null) null else history.target ?: cachedFullArtworkBlur(mix.outgoingUrl)
-                ?: image.takeIf { currentIsOutgoing }
+        val fade = updateTransition(image, label = "preparedBackdropImage")
+        val visible = remember { mutableStateListOf(fade.currentState) }
+        if (fade.currentState == fade.targetState && visible.size > 1) {
+            visible.removeAll { it != fade.targetState }
         }
-        FullBlurTrackFade(if (mix == null) image else heldTarget, history, draw = mix == null, immediate = immediate)
-        if (mix != null) {
-            val held = remember(mix) {
-                history.layers?.map { (bitmap, alpha) -> bitmap to alpha.value }
-                    ?: listOfNotNull((cachedFullArtworkBlur(mix.outgoingUrl)
-                        ?: image.takeIf { currentIsOutgoing })?.let { it to 1f })
-            }
-            held.forEach { (bitmap, opacity) ->
-                FullBlurImage(bitmap, Modifier.fillMaxSize().graphicsLayer { alpha = opacity })
-            }
-            mix.prepared?.blur?.let {
-                FullBlurImage(it, Modifier.fillMaxSize().graphicsLayer { alpha = mix.ease() })
+        if (fade.targetState !in visible) visible.add(fade.targetState)
+        visible.forEach { bitmap ->
+            key(bitmap) {
+                val alpha by fade.animateFloat(transitionSpec = { tween(320, easing = FastOutSlowInEasing) }) {
+                    if (it == bitmap) 1f else 0f
+                }
+                bitmap?.let {
+                    FullBlurImage(it, Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha })
+                }
             }
         }
 
@@ -262,39 +187,6 @@ internal fun FullArtworkBlurBackdrop(
         // player's controls. Preserve the cover's colour and layout, but keep
         // bright sleeves from lowering contrast.
         Canvas(Modifier.fillMaxSize()) { drawRect(brush = FullArtworkScrim) }
-    }
-}
-
-private class BlurLayers {
-    var target: ImageBitmap? = null
-    var layers: List<Pair<ImageBitmap, State<Float>>>? = null
-}
-
-/** The ordinary Crossfade behavior, with its visible layers accessible for the AutoMix hold. */
-@Composable
-private fun FullBlurTrackFade(image: ImageBitmap?, history: BlurLayers, draw: Boolean, immediate: Boolean) {
-    val fade = updateTransition(image, label = "preparedBackdropImage")
-    val visible = remember { mutableStateListOf(fade.currentState) }
-    if (immediate || (fade.currentState == fade.targetState && visible.size > 1)) {
-        visible.removeAll { it != fade.targetState }
-    }
-    if (fade.targetState !in visible) visible.add(fade.targetState)
-    val layers = visible.mapNotNull { bitmap ->
-        key(bitmap) {
-            val alpha = fade.animateFloat(transitionSpec = { if (immediate) snap() else tween(320, easing = FastOutSlowInEasing) }) {
-                if (it == bitmap) 1f else 0f
-            }
-            bitmap?.let {
-                if (draw) FullBlurImage(it, Modifier.fillMaxSize().graphicsLayer { this.alpha = if (immediate) 1f else alpha.value })
-                it to alpha
-            }
-        }
-    }
-    SideEffect {
-        if (draw) {
-            history.target = image
-            history.layers = layers
-        }
     }
 }
 
@@ -325,21 +217,13 @@ fun rememberArtworkMesh(
      * second copy of the same cover comes over the wire.
      */
     artPx: Int = CARD_ART_PX,
-): ArtworkMesh? = rememberArtworkMesh(imageUrl, canvasFrame, artPx, seed = null)
-
-@Composable
-internal fun rememberArtworkMesh(
-    imageUrl: String?, canvasFrame: ImageBitmap?, artPx: Int, seed: ArtworkMesh?,
-    clipKey: Any? = imageUrl,
 ): ArtworkMesh? {
     val context = LocalPlatformContext.current
-    // Keep the old single displayed mesh, but scope clip-derived pixels to the
-    // clip owner and let the backdrop fade to fallback when a still is missing.
-    var mesh by remember(imageUrl, clipKey) {
-        mutableStateOf(seed ?: clipMeshFor(clipKey) ?: imageUrl?.let(meshCache::get))
+    var mesh by remember(imageUrl) {
+        mutableStateOf(imageUrl?.let(meshCache::get))
     }
 
-    LaunchedEffect(imageUrl, artPx, clipKey) {
+    LaunchedEffect(imageUrl, artPx) {
         if (imageUrl == null || mesh != null) return@LaunchedEffect
         val request = artworkPixelsRequest(context, imageUrl, artPx, MESH_PX)
         // Tried more than once, because this effect is keyed on the artwork and
@@ -362,7 +246,7 @@ internal fun rememberArtworkMesh(
         }
     }
 
-    LaunchedEffect(imageUrl, clipKey, canvasFrame) {
+    LaunchedEffect(imageUrl, canvasFrame) {
         val frame = canvasFrame ?: return@LaunchedEffect
         // Reject frames that are too dark or uniform — they are almost always
         // the first read after a surface recreation, before ExoPlayer has
@@ -372,7 +256,6 @@ internal fun rememberArtworkMesh(
             if (isLikelyBlackFrame(frame)) null else meshOf(frame, imageUrl?.hashCode() ?: 0)
         } ?: return@LaunchedEffect
         mesh = found
-        if (clipKey != null) lastClipMesh = ClipMesh(clipKey, found)
     }
     return mesh
 }
@@ -413,15 +296,6 @@ fun ArtworkMeshBackdrop(
     /** What the surface is before any artwork has been read. */
     fallback: Color = FallbackBackdrop,
 ) {
-    ArtworkMeshBackdrop(mesh, modifier, seam, fallback, mix = null)
-}
-
-@Composable
-internal fun ArtworkMeshBackdrop(
-    mesh: ArtworkMesh?, modifier: Modifier, seam: () -> Dp, fallback: Color = FallbackBackdrop,
-    mix: AutoMixAmbientMix?, currentIsOutgoing: Boolean = false,
-    directSelection: Pair<Long, QueueEntryIdentity>? = null, directStill: Boolean = false,
-) {
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
 
     // The mesh on screen, and the one fading in over it. Two states rather than
@@ -432,19 +306,9 @@ internal fun ArtworkMeshBackdrop(
     var incoming by remember { mutableStateOf<ArtworkMesh?>(null) }
     var fadingToFallback by remember { mutableStateOf(false) }
     val fade = remember { Animatable(0f) }
-    var appliedDirect by remember { mutableStateOf<Pair<Long, QueueEntryIdentity>?>(null) }
-    val immediate = directSelection != null && (appliedDirect != directSelection || directStill)
 
-    LaunchedEffect(mesh, mix, reduceAnimation, directSelection, directStill) {
-        if (mix != null) return@LaunchedEffect
+    LaunchedEffect(mesh, reduceAnimation) {
         val next = mesh
-        if (immediate) {
-            shown = next
-            incoming = null
-            fadingToFallback = false
-            appliedDirect = directSelection
-            return@LaunchedEffect
-        }
         // A change arriving mid-fade. Whatever was fading in has been on screen
         // for a while and is what the new one should fade *from*; leaving it in
         // [incoming] would restart the fade from the mesh before it, and a clip
@@ -470,14 +334,6 @@ internal fun ArtworkMeshBackdrop(
         fadingToFallback = false
     }
 
-    // If a still/frame fade was running, pin the last drawn blend, not its target.
-    val drawn = remember { DrawnMesh() }
-    val outgoing = remember(mix) {
-        if (mix == null) null else drawn.copy().also {
-            if (!it.wasDrawn) it.base = mix.outgoingUrl?.let { url -> clipMeshFor(url) ?: meshCache[url] }
-                ?: mesh.takeIf { currentIsOutgoing }
-        }
-    }
     Canvas(
         modifier = modifier
             .fillMaxSize()
@@ -486,20 +342,9 @@ internal fun ArtworkMeshBackdrop(
             .background(fallback),
     ) {
         val seamY = seam().toPx().coerceIn(0f, size.height)
-        if (outgoing != null && mix != null) {
-            outgoing.base?.let { drawMesh(it, seamY, alpha = outgoing.baseAlpha) }
-            outgoing.overlay?.let { drawMesh(it, seamY, alpha = outgoing.alpha) }
-            mix.prepared?.mesh?.let { drawMesh(it, seamY, alpha = mix.ease()) }
-        } else {
-            drawn.wasDrawn = true
-            // Paint the selected mesh (or the regular fallback) even before the effect settles.
-            drawn.base = if (immediate) mesh else shown
-            drawn.baseAlpha = if (!immediate && fadingToFallback) 1f - fade.value else 1f
-            drawn.overlay = incoming.takeUnless { immediate }
-            drawn.alpha = fade.value
-            drawn.base?.let { drawMesh(it, seamY, alpha = drawn.baseAlpha) }
-            drawn.overlay?.let { drawMesh(it, seamY, alpha = drawn.alpha) }
-        }
+        val baseAlpha = if (fadingToFallback) 1f - fade.value else 1f
+        shown?.let { drawMesh(it, seamY, alpha = baseAlpha) }
+        incoming?.let { drawMesh(it, seamY, alpha = fade.value) }
 
         // Enough of a scrim to keep white text off a bright sleeve, and no
         // more. The old backdrop needed a heavier one because it lightened
@@ -515,14 +360,6 @@ internal fun ArtworkMeshBackdrop(
         )
     }
 }
-
-private data class DrawnMesh(
-    var wasDrawn: Boolean = false,
-    var base: ArtworkMesh? = null,
-    var baseAlpha: Float = 1f,
-    var overlay: ArtworkMesh? = null,
-    var alpha: Float = 0f,
-)
 
 /**
  * Paints [mesh] over the whole surface: the grid from [seamY] down, and its

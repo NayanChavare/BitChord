@@ -30,12 +30,8 @@ enum class LyricsSource(
     //
     // The three Apple hosts lead, because they carry the same catalogue and
     // that catalogue is the one with the voices in it. [BINI_LYRICS] goes
-    // first of the three: it is the only one that will answer to a recording
-    // rather than to a name, and it is where the ISRC the others use comes
-    // from. [LYRICS_PLUS] has the finest timing of the lot and the least
-    // reliable hosting — behind them rather than in front, so a track does not
-    // wait on a mirror that is down to be told what three other hosts already
-    // had.
+    // first of the two: it answers to a recording rather than to a name and
+    // is where the ISRC comes from.
     //
     // [LRC_RED] is ahead of all of them: it is where [BINI_LYRICS] gets its
     // documents now, so asking it directly is the same Apple timing without
@@ -58,11 +54,6 @@ enum class LyricsSource(
     BETTER_LYRICS_PORTATO(
         label = "BetterLyrics Portato",
         detail = "QQ Music karaoke timings through BetterLyrics",
-        wordSynced = true,
-    ),
-    LYRICS_PLUS(
-        label = "LyricsPlus",
-        detail = "Syllable by syllable, on community mirrors",
         wordSynced = true,
     ),
     SIMP_MUSIC(

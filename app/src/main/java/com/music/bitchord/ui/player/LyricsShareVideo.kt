@@ -31,7 +31,6 @@ import com.music.bitchord.data.YtMusicRepository
 import com.music.bitchord.data.model.SearchFilter
 import com.music.bitchord.data.model.SearchResult
 import com.music.bitchord.data.model.Song
-import com.music.bitchord.data.sources.SourceRegistry
 import com.music.bitchord.data.sources.TrackMatcher
 import java.util.concurrent.ConcurrentHashMap
 import com.music.bitchord.data.DebugLog as Log
@@ -306,7 +305,7 @@ private suspend fun youTubeIdOf(song: Song): String? {
     val key = song.videoId
     if (key.isBlank()) return null
     val local = key.startsWith("content://") || key.startsWith("file://")
-    if (!local && SourceRegistry.parseTrackKey(key) == null) return key
+    if (!local) return key
     youTubeMatches[key]?.let { return it }
     val target = TrackMatcher.targetOf(song).copy(isVideo = false)
     if (target.title.isBlank()) return null

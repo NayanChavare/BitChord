@@ -14,10 +14,8 @@ import com.music.bitchord.data.lyrics.LyricsSource
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.playback.PlaybackPosition
 import com.music.bitchord.sharedui.resources.*
-import com.music.bitchord.ui.LyricsProviderState
 import com.music.bitchord.ui.haptics.rememberHaptics
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeSource
 import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -41,8 +39,6 @@ fun LyricsSidePanel(
     position: PlaybackPosition,
     lyrics: List<LyricLine>?,
     lyricsSource: LyricsSource?,
-    lyricsProviderStates: Map<LyricsSource, LyricsProviderState>,
-    onSelectLyricsProvider: (LyricsSource) -> Unit,
     lyricsUnavailable: Boolean,
     onSeek: (Long) -> Unit,
     modifier: Modifier = Modifier,
@@ -65,72 +61,53 @@ fun LyricsSidePanel(
         loadingText = lyricsLoadingText,
         haptics = haptics,
     )
-    // The provider drawer frosts this column, not the page beside it.
-    val haze = remember { HazeState() }
-    var showLyricsProviders by remember { mutableStateOf(false) }
-
     Box(modifier) {
-        Box(Modifier.fillMaxSize().hazeSource(haze)) {
-            LandscapeLyricsPane(
-                hasLyrics = lyricsTranslation.displayedLyrics.isNotEmpty(),
-                placeholder = if (lyricsUnavailable) {
-                    stringResource(Res.string.lyrics_not_available)
-                } else {
-                    lyricsLoadingText
-                },
-                status = lyricsTranslation.status,
-                onStatusClick = { showLyricsProviders = true },
-                romanizationToggle = {
-                    RomanizationToggleButton(
-                        state = lyricsTranslation.romanizationState,
-                        showingRomanization = lyricsTranslation.showingRomanization,
-                        enabled = !lyrics.isNullOrEmpty(),
-                        onClick = lyricsTranslation.toggleRomanization,
-                    )
-                },
-                translationToggle = {
-                    TranslationToggleButton(
-                        state = lyricsTranslation.translationState,
-                        showingTranslation = lyricsTranslation.showingTranslation,
-                        enabled = !lyrics.isNullOrEmpty(),
-                        onClick = lyricsTranslation.toggleTranslation,
-                    )
-                },
-            ) { panelModifier ->
-                LyricsTranslationMotion(
-                    trigger = lyricsTranslation.transition,
-                    reduceMotion = lyricsTranslation.reduceMotion,
-                    modifier = panelModifier,
-                ) { particleProgress ->
-                    // Controls always open, as in the landscape player: there
-                    // is no transport hidden behind these lines for a tap to
-                    // bring back.
-                    LyricsPanel(
-                        lines = lyrics.orEmpty(),
-                        subLines = lyricsTranslation.subLines,
-                        trackKey = song.videoId,
-                        playhead = lyricsPlayhead,
-                        looking = !lyricsUnavailable,
-                        isPlaying = isPlaying && position.advancing,
-                        onSeekToLine = seekToLyric,
-                        controlsOpen = true,
-                        onRevealControls = {},
-                        onHideControls = {},
-                        translationProgress = particleProgress,
-                        centerFocus = true,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
+        LandscapeLyricsPane(
+            hasLyrics = lyricsTranslation.displayedLyrics.isNotEmpty(),
+            placeholder = if (lyricsUnavailable) {
+                stringResource(Res.string.lyrics_not_available)
+            } else {
+                lyricsLoadingText
+            },
+            showTranslationControls = !lyricsTranslation.hideTranslationControls,
+            romanizationToggle = {
+                RomanizationToggleButton(
+                    state = lyricsTranslation.romanizationState,
+                    showingRomanization = lyricsTranslation.showingRomanization,
+                    enabled = !lyrics.isNullOrEmpty(),
+                    onClick = lyricsTranslation.toggleRomanization,
+                )
+            },
+            translationToggle = {
+                TranslationToggleButton(
+                    state = lyricsTranslation.translationState,
+                    showingTranslation = lyricsTranslation.showingTranslation,
+                    enabled = !lyrics.isNullOrEmpty(),
+                    onClick = lyricsTranslation.toggleTranslation,
+                )
+            },
+        ) { panelModifier ->
+            LyricsTranslationMotion(
+                trigger = lyricsTranslation.transition,
+                reduceMotion = lyricsTranslation.reduceMotion,
+                modifier = panelModifier,
+            ) { particleProgress ->
+                LyricsPanel(
+                    lines = lyrics.orEmpty(),
+                    subLines = lyricsTranslation.subLines,
+                    trackKey = song.videoId,
+                    playhead = lyricsPlayhead,
+                    looking = !lyricsUnavailable,
+                    isPlaying = isPlaying && position.advancing,
+                    onSeekToLine = seekToLyric,
+                    controlsOpen = true,
+                    onRevealControls = {},
+                    onHideControls = {},
+                    translationProgress = particleProgress,
+                    centerFocus = true,
+                    modifier = Modifier.fillMaxSize(),
+                )
             }
-        }
-        if (showLyricsProviders) {
-            LyricsProviderSheet(
-                hazeState = haze,
-                currentSource = lyricsSource,
-                states = lyricsProviderStates,
-                onSelect = onSelectLyricsProvider,
-                onDismiss = { showLyricsProviders = false },
-            )
         }
     }
 }

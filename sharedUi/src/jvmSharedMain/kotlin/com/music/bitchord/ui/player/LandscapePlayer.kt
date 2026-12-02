@@ -277,18 +277,11 @@ internal fun LandscapePlayerLayout(
 @Composable
 internal fun LandscapeArtwork(
     art: PlayerArtwork,
-    autoMixFrames: AutoMixCoverFrames?,
     artLoaded: Boolean,
     canvas: CanvasArtwork?,
-    canvasPair: AutoMixCanvasTracks?,
     canvasRendered: Boolean,
     isPlaying: Boolean,
     onCanvasRenderedChange: (Boolean) -> Unit,
-    hideCanvas: Boolean,
-    /** A hidden clip's opacity: zero, or an outgoing Spotify Canvas fading out before an AutoMix reveal. */
-    hiddenCanvasAlpha: () -> Float = { 0f },
-    /** Hold the outgoing clip on its frame for the AutoMix reveal. */
-    freezeCanvas: Boolean = false,
     transitionAlpha: () -> Float,
     transitionStill: () -> ImageBitmap?,
     transitionStillVisible: () -> Boolean,
@@ -339,53 +332,36 @@ internal fun LandscapeArtwork(
                     modifier = Modifier.fillMaxSize(0.36f),
                 )
             }
-            AutoMixPlayerCover(
+            PlayerArtworkImage(
                 art = art,
-                frames = autoMixFrames.baseUnderCanvas(canvasPair),
-                // Not drawn under a clip that got there first — see the
-                // portrait sleeve's note on TextureView stacking order.
                 modifier = Modifier
                     .fillMaxSize()
                     .drawWithContent {
                         if (artLoaded || !canvasRendered) drawContent()
-                        if (!hideCanvas && canvas?.source == CanvasSource.APPLE && transitionStillVisible()) {
+                        if (canvas?.source == CanvasSource.APPLE && transitionStillVisible()) {
                             transitionStill()?.let { drawCropped(it, if (artLoaded) transitionAlpha() else 1f) }
                         }
                     },
             )
-            CanvasPresentationHost(canvas, canvasPair?.incomingClip) { clip, standby ->
+            if (canvas != null) {
                 CanvasArtworkPlayer(
-                    canvas = clip,
+                    canvas = canvas,
                     isPlaying = isPlaying,
-                    pausedForTransition = pausedForTransition || (standby && canvasPair?.started != true) ||
-                        (!standby && freezeCanvas),
+                    pausedForTransition = pausedForTransition,
                     presentationAlpha = {
-                        if (standby) 1f
-                        else if (hideCanvas) hiddenCanvasAlpha()
-                        else if (clip.source != CanvasSource.APPLE) 1f
+                        if (canvas.source != CanvasSource.APPLE) 1f
                         else if (transitionStillVisible()) 0f
                         else if (artLoaded) transitionAlpha() else 1f
                     },
-                    captureStill = !standby && !hideCanvas && clip.source == CanvasSource.APPLE && captureStill,
+                    captureStill = canvas.source == CanvasSource.APPLE && captureStill,
                     onStillCaptured = { image, position ->
-                        if (!standby && clip.source == CanvasSource.APPLE) onStillCaptured(image, position)
+                        if (canvas.source == CanvasSource.APPLE) onStillCaptured(image, position)
                     },
-                    onResumed = { if (!standby && clip.source == CanvasSource.APPLE) onClipResumed() },
-                    onRenderedChanged = {
-                        if (standby) canvasPair?.reportIncoming(it) else {
-                            onCanvasRenderedChange(it)
-                            canvasPair?.reportOutgoing(it)
-                        }
-                    },
-                    revealInstantly = standby,
+                    onResumed = { if (canvas.source == CanvasSource.APPLE) onClipResumed() },
+                    onRenderedChanged = onCanvasRenderedChange,
                     nowPlaying = true,
-                    organicReveal = if (standby) canvasPair?.standbyReveal(!pausedForTransition) else null,
                     modifier = Modifier.fillMaxSize(),
                 )
-            }
-            val incoming = autoMixFrames?.incoming
-            if (incoming != null && canvasPair?.liveOutgoing == true && !canvasPair.liveIncoming) {
-                AutoMixIncomingStill(incoming, canvasPair::reveal, canvasPair.generation)
             }
         }
         overlay()
@@ -548,8 +524,7 @@ internal fun LandscapeLyricsPane(
     hasLyrics: Boolean,
     /** Shown in place of the sheet while there are no lines to draw. */
     placeholder: String,
-    status: String,
-    onStatusClick: () -> Unit,
+    showTranslationControls: Boolean = true,
     /** Whether lines are being picked, which is what the bar stands in for. */
     picking: Boolean = false,
     /** The pick bar itself, drawn in place of the row below. */
@@ -587,29 +562,17 @@ internal fun LandscapeLyricsPane(
         // where.
         if (picking) {
             Box(Modifier.fillMaxWidth()) { pickBar() }
-        } else {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // Fixed slots either side whether or not the toggles are drawn, so
-            // the status line stays centred as lyrics arrive.
-            Box(Modifier.size(34.dp)) { if (hasLyrics) romanizationToggle() }
-            Box(
+        } else if (hasLyrics && showTranslationControls) {
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 12.dp),
-                contentAlignment = Alignment.Center,
+                    .fillMaxWidth()
+                    .padding(top = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                LyricsStatusWithChange(
-                    status = status,
-                    onStatusClick = onStatusClick,
-                )
+                Box(Modifier.size(34.dp)) { romanizationToggle() }
+                Spacer(Modifier.weight(1f))
+                Box(Modifier.size(34.dp)) { translationToggle() }
             }
-            Box(Modifier.size(34.dp)) { if (hasLyrics) translationToggle() }
-        }
         }
     }
 }

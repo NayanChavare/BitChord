@@ -406,7 +406,6 @@ private const val LYRICS_FILE_NAME = "lyrics.png"
 private enum class ShareBackground(@param:StringRes val label: Int, val source: CanvasSource?) {
     GRADIENT(R.string.lyrics_share_gradient, null),
     APPLE(R.string.lyrics_share_apple_canvas, CanvasSource.APPLE),
-    SPOTIFY(R.string.lyrics_share_spotify_canvas, CanvasSource.SPOTIFY),
 
     /** The player's clip when it came from Tidal or the community index: offered only then. */
     OTHER(R.string.lyrics_share_canvas, CanvasSource.OTHER),

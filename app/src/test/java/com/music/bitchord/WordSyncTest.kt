@@ -7,11 +7,8 @@ import com.music.bitchord.data.lyrics.LyricAlignment
 import com.music.bitchord.data.lyrics.LyricLine
 import com.music.bitchord.data.lyrics.LyricSyllable
 import com.music.bitchord.data.lyrics.LyricWord
-import com.music.bitchord.data.lyrics.LyricsPlus
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonArray
-import kotlinx.serialization.json.buildJsonObject
 import com.music.bitchord.data.lyrics.TtmlLyrics
+import com.music.bitchord.data.lyrics.withInstrumentalGaps
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -229,133 +226,17 @@ class WordSyncTest {
         assertEquals("&#x27;", EnhancedLrc.decodeEntities("&amp;#x27;"))
     }
 
-    // ---- LyricsPlus / YouLy+ syllables --------------------------------------
-
-    private fun singer(id: String) = buildJsonObject { put("singer", JsonPrimitive(id)) }
-
-    /**
-     * The same duet the TTML tests cover, as LyricsPlus states it: the voices
-     * are declared in the payload's metadata and each line names the one that
-     * sang it. Field names taken from am-lyrics, which is the only description
-     * of this part of the API there is.
-     */
-    @Test
-    fun `lays out a lyricsplus duet from the voices it names`() {
-        val sides = LyricsPlus.parse(
-            LyricsPlus.Response(
-                metadata = LyricsPlus.Metadata(
-                    agents = mapOf(
-                        "v1" to LyricsPlus.Agent(type = "person"),
-                        "v2" to LyricsPlus.Agent(type = "person"),
-                        "v1000" to LyricsPlus.Agent(type = "group"),
-                    ),
-                ),
-                lyrics = listOf(
-                    LyricsPlus.Line(time = 1_000, duration = 1_000, text = "mine", element = singer("v1")),
-                    LyricsPlus.Line(time = 2_000, duration = 1_000, text = "yours", element = singer("v2")),
-                    LyricsPlus.Line(time = 3_000, duration = 1_000, text = "still yours", element = singer("v2")),
-                    LyricsPlus.Line(time = 4_000, duration = 1_000, text = "mine again", element = singer("v1")),
-                    LyricsPlus.Line(time = 5_000, duration = 1_000, text = "both", element = singer("v1000")),
-                ),
-            ),
-        ).filterNot { it.isGap }.map { it.alignment }
-        assertEquals(
-            listOf(
-                LyricAlignment.Start,
-                LyricAlignment.End,
-                LyricAlignment.End,
-                LyricAlignment.Start,
-                LyricAlignment.Start,
-            ),
-            sides,
-        )
-    }
-
-    @Test
-    fun `a voice named by alias is matched to its declaration`() {
-        val sides = LyricsPlus.parse(
-            LyricsPlus.Response(
-                metadata = LyricsPlus.Metadata(
-                    // Declared under one key, referred to by another.
-                    agents = mapOf("agent1" to LyricsPlus.Agent(type = "group", alias = "v1")),
-                ),
-                lyrics = listOf(
-                    LyricsPlus.Line(time = 1_000, duration = 500, text = "everyone", element = singer("v1")),
-                ),
-            ),
-        ).filterNot { it.isGap }.map { it.alignment }
-        // A group line stays left; without the alias it would read as a person
-        // and start the alternation.
-        assertEquals(listOf(LyricAlignment.Start), sides)
-    }
-
-    @Test
-    fun `the older tag list still marks the answering side`() {
-        val sides = LyricsPlus.parse(
-            LyricsPlus.Response(
-                lyrics = listOf(
-                    LyricsPlus.Line(time = 1_000, duration = 500, text = "mine"),
-                    LyricsPlus.Line(
-                        time = 2_000,
-                        duration = 500,
-                        text = "yours",
-                        element = buildJsonArray { add(JsonPrimitive("opposite")) },
-                    ),
-                ),
-            ),
-        ).filterNot { it.isGap }.map { it.alignment }
-        assertEquals(listOf(LyricAlignment.Start, LyricAlignment.End), sides)
-    }
-
-    @Test
-    fun `a payload that says nothing about voices stays on one side`() {
-        val sides = LyricsPlus.parse(
-            LyricsPlus.Response(
-                lyrics = listOf(
-                    LyricsPlus.Line(time = 1_000, duration = 500, text = "one"),
-                    LyricsPlus.Line(time = 2_000, duration = 500, text = "two"),
-                ),
-            ),
-        ).filterNot { it.isGap }.map { it.alignment }
-        assertEquals(listOf(LyricAlignment.Start, LyricAlignment.Start), sides)
-    }
-
-    @Test
-    fun `merges lyricsplus syllables on their trailing space`() {
-        val lines = LyricsPlus.parse(
-            LyricsPlus.Response(
-                type = "Word",
-                lyrics = listOf(
-                    LyricsPlus.Line(
-                        time = 30_189,
-                        duration = 2_340,
-                        text = "long enough",
-                        syllabus = listOf(
-                            LyricsPlus.Syllable(time = 30_189, duration = 341, text = "long "),
-                            LyricsPlus.Syllable(time = 31_839, duration = 157, text = "e"),
-                            LyricsPlus.Syllable(time = 31_996, duration = 533, text = "nough"),
-                        ),
-                    ),
-                ),
-            ),
-        ).sung()
-        val line = lines.single()
-        assertEquals("long enough", line.text)
-        assertEquals(listOf("long", "enough"), line.words.map { it.text })
-        assertEquals(30_189L, line.words[0].startMs)
-        assertEquals(32_529L, line.words[1].endMs)
-    }
-
     // ---- Instrumental breaks -------------------------------------------------
 
-    private fun lineSynced(vararg rows: Triple<Long, Long?, String>) = LyricsPlus.parse(
-        LyricsPlus.Response(
-            type = "Line",
-            lyrics = rows.map { (time, duration, text) ->
-                LyricsPlus.Line(time = time, duration = duration, text = text, syllabus = emptyList())
-            },
-        ),
-    )
+    private fun lineSynced(vararg rows: Triple<Long, Long?, String>) = rows
+        .map { (time, duration, text) ->
+            LyricLine(
+                timeMs = time,
+                text = text,
+                sungUntilMs = duration?.takeIf { it > 0 }?.let { time + it },
+            )
+        }
+        .withInstrumentalGaps()
 
     /**
      * "Qayde Se", as LyricsPlus actually serves it: `type: Line`, empty
@@ -600,32 +481,6 @@ class WordSyncTest {
         // Halfway through "nough", the other half of the word.
         assertEquals(8.5f, line.revealedChars(32_262), 0.05f)
         assertEquals(listOf(0..3, 5..5, 6..10), line.sweepSpans)
-    }
-
-    @Test
-    fun `lyricsplus keeps each syllable's own timing on the word`() {
-        val line = LyricsPlus.parse(
-            LyricsPlus.Response(
-                type = "Word",
-                lyrics = listOf(
-                    LyricsPlus.Line(
-                        time = 30_189,
-                        duration = 2_340,
-                        text = "long enough",
-                        syllabus = listOf(
-                            LyricsPlus.Syllable(time = 30_189, duration = 341, text = "long "),
-                            LyricsPlus.Syllable(time = 31_839, duration = 157, text = "e"),
-                            LyricsPlus.Syllable(time = 31_996, duration = 533, text = "nough"),
-                        ),
-                    ),
-                ),
-            ),
-        ).sung().single()
-        assertTrue(line.words[0].syllables.isEmpty())
-        assertEquals(
-            listOf(LyricSyllable(31_839, 31_996, 0, 1), LyricSyllable(31_996, 32_529, 1, 6)),
-            line.words[1].syllables,
-        )
     }
 
     @Test

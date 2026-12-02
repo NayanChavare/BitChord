@@ -90,7 +90,6 @@ object InnerTubeXResolver {
         playerDir = File(filesDir, "innertubex_players").apply { mkdirs() }
         scope.launch {
             cipherService.setPreprocessedPlayerCache(::readPlayer, ::writePlayer)
-            warm(WARM_DELAY_MS)
         }
     }
 
@@ -398,8 +397,7 @@ object InnerTubeXResolver {
     fun onSessionChanged() {
         excluded.clear()
         minted.clear()
-        // A new cookie or visitor means a new player config and PoToken binding.
-        if (prefs != null) warm(0)
+        warmup?.cancel()
         _sessionGeneration.update { it + 1 }
     }
 
