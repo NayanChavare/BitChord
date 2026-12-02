@@ -20,7 +20,6 @@ sealed interface AppRoute {
     data object AccountScrobbling : AppRoute
     data object ListenTogether : AppRoute
     data object Equalizer : AppRoute
-    data object Replay : AppRoute
     data object History : AppRoute
     data object Discord : AppRoute
     data object Spotify : AppRoute
