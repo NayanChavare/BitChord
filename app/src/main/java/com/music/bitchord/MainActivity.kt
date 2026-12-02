@@ -1066,7 +1066,7 @@ private fun BitChordApp(
         if (!hasActiveSong) navBarScroll.expand()
     }
     val uploadConflict by com.music.bitchord.data.webdav.WebDavUploads.conflict.collectAsStateWithLifecycle()
-    val dacVolumeLevel by com.music.bitchord.player.DacVolume.level.collectAsStateWithLifecycle()
+    val dacVolumeLevel by com.music.bitchord.playback.audio.bitperfect.DacVolume.level.collectAsStateWithLifecycle()
     val pageHazeRequested =
         (songActions != null && !(menuFromPlayer && showNowPlaying && hasActiveSong)) ||
             songMenuOrigin != null ||
