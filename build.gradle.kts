@@ -41,8 +41,8 @@ buildscript {
  * No "v" in the name — the in-app updater reads it as a number; the "v" is the
  * release tag's alone.
  */
-extra["bitchordVersionCode"] = 44
-extra["bitchordVersionName"] = "2.0.0"
+extra["bitchordVersionCode"] = 45
+extra["bitchordVersionName"] = "2.0.1"
 
 /*
  * Bump this by hand before cutting each sideloaded test build ("beta2",
