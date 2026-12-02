@@ -485,8 +485,8 @@ object AppSettings {
     /** Disabled so scrolled content uses clean fade instead of expensive progressive blur. */
     val progressiveBlur = MutableStateFlow(false)
 
-    /** Blurs unfocused lyric lines, keeping the active line sharp. */
-    val lyricsBlur = MutableStateFlow(true)
+    /** Disabled so unfocused and future lyric lines stay sharp without blur overhead. */
+    val lyricsBlur = MutableStateFlow(false)
 
     /** Positive values delay synced lyrics; negative values bring them forward. */
     val lyricsOffsetMs = MutableStateFlow(0)
@@ -941,7 +941,7 @@ object AppSettings {
         liquidGlass.value = true
         glassPerformance.value = true
         progressiveBlur.value = false
-        lyricsBlur.value = true
+        lyricsBlur.value = false
         lyricsOffsetMs.value = 0
         translationLanguage.value = prefs.getString(KEY_TRANSLATION_LANGUAGE, "").orEmpty()
         animatedCanvas.value = prefs.getBoolean(KEY_ANIMATED_CANVAS, true)

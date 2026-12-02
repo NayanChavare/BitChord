@@ -2155,14 +2155,18 @@ internal fun LyricsPanel(
             // the same floor rather than fading to nothing.
             val falloff = if (centerFocus) LINE_FALLOFF_ALPHA else LINE_FALLOFF_ALPHA_PHONE
             val step = distance.coerceAtMost(falloff.lastIndex)
-            val blur by animateDpAsState(
-                targetValue = when {
-                    !isSynced || reduceDynamicBlur || !lyricsBlur || browsing || isActive -> 0.dp
-                    else -> LINE_FALLOFF_BLUR[step.coerceAtMost(LINE_FALLOFF_BLUR.lastIndex)]
-                },
-                animationSpec = tween(LYRIC_SETTLE_MS, easing = LYRIC_EASING),
-                label = "lyricBlur",
-            )
+            val blur = if (lyricsBlur && !reduceDynamicBlur) {
+                animateDpAsState(
+                    targetValue = when {
+                        !isSynced || browsing || isActive -> 0.dp
+                        else -> LINE_FALLOFF_BLUR[step.coerceAtMost(LINE_FALLOFF_BLUR.lastIndex)]
+                    },
+                    animationSpec = tween(LYRIC_SETTLE_MS, easing = LYRIC_EASING),
+                    label = "lyricBlur",
+                ).value
+            } else {
+                0.dp
+            }
             val lineAlpha by animateFloatAsState(
                 targetValue = when {
                     !isSynced -> 0.95f
@@ -2215,7 +2219,10 @@ internal fun LyricsPanel(
                 ) {
                 Box(
                     modifier = Modifier
-                        .blur(blur, BlurredEdgeTreatment.Unbounded)
+                        .then(
+                            if (blur > 0.dp) Modifier.blur(blur, BlurredEdgeTreatment.Unbounded)
+                            else Modifier,
+                        )
                         .clip(RoundedCornerShape(10.dp))
                         // A gap is nothing to pick, so it only ever seeks — and
                         // not even that while a pick is open, where a stray tap
@@ -2357,7 +2364,10 @@ internal fun LyricsPanel(
                                 )
                         }
                     }
-                    .blur(blur, BlurredEdgeTreatment.Unbounded)
+                    .then(
+                        if (blur > 0.dp) Modifier.blur(blur, BlurredEdgeTreatment.Unbounded)
+                        else Modifier,
+                    )
                     .clip(RoundedCornerShape(10.dp))
                     // The chosen lines are marked on the row itself rather
                     // than with a mark beside it: a lane down the side would
