@@ -30,21 +30,39 @@ jobs:
         echo "LASTFM_SECRET=${{ secrets.LASTFM_SECRET }}" >> local.properties
         echo "LISTEN_TOGETHER_SERVER=${{ secrets.LISTEN_TOGETHER_SERVER }}" >> local.properties
 
-        if [ -n "$KEYSTORE_BASE64" ]; then
-          echo "$KEYSTORE_BASE64" | base64 -d > bitchord-release.jks
-          {
-            echo "storeFile=bitchord-release.jks"
-            echo "storePassword=${{ secrets.KEYSTORE_PASSWORD }}"
-            echo "keyAlias=${{ secrets.KEY_ALIAS }}"
-            echo "keyPassword=${{ secrets.KEY_PASSWORD }}"
-          } > keystore.properties
+        if [ -z "$KEYSTORE_BASE64" ]; then
+          echo "ERROR: KEYSTORE_BASE64 secret is required to sign release APKs." >&2
+          exit 1
         fi
+        echo "$KEYSTORE_BASE64" | base64 -d > bitchord-release.jks
+        {
+          echo "storeFile=bitchord-release.jks"
+          echo "storePassword=${{ secrets.KEYSTORE_PASSWORD }}"
+          echo "keyAlias=${{ secrets.KEY_ALIAS }}"
+          echo "keyPassword=${{ secrets.KEY_PASSWORD }}"
+        } > keystore.properties
 
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
 
     - name: Build Prod Release APKs
       run: ./gradlew assembleProdRelease
+
+    - name: Verify APK Signatures
+      run: |
+        APKSIGNER="$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -name apksigner | sort -V | tail -n 1)"
+        for apk in app/build/outputs/apk/prod/release/*.apk; do
+          echo "Checking $apk"
+          case "$apk" in
+            *-unsigned.apk)
+              echo "ERROR: unsigned APK produced: $apk" >&2
+              exit 1
+              ;;
+          esac
+          if [ -x "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs "$apk"
+          fi
+        done
 
     - name: Upload APK Artifacts
       uses: actions/upload-artifact@v4
