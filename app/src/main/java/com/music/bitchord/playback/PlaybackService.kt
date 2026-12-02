@@ -132,7 +132,6 @@ import com.music.bitchord.data.TrackLog
 import com.music.bitchord.data.discord.DiscordRPC
 import com.music.bitchord.data.discord.discordAudioQualityLine
 import com.music.bitchord.data.innertube.PlaybackTracker
-import com.music.bitchord.data.stats.ListeningRecorder
 import com.music.bitchord.data.innertube.PlayerClient
 import com.music.bitchord.data.innertube.StreamResolver
 import com.music.bitchord.data.model.LikeStatus
@@ -981,12 +980,6 @@ class PlaybackService : MediaLibraryService() {
             val song = exoPlayer.currentMediaItem?.toSong()
             val durationMs = exoPlayer.duration.takeIf { it > 0 }
             scrobbleManager?.onPlayerStateChanged(isPlaying, song, durationMs)
-
-            // The listening record has to be told a pause happened, not merely
-            // stop being told about play: its sampler measures the gap between
-            // ticks, and an unclosed one across a pause is an afternoon on the
-            // lock screen arriving as an afternoon of listening.
-            if (!isPlaying) ListeningRecorder.onStopped()
 
             // ListenBrainz: "now playing" on play/resume too, not just on
             // transition — a track started from idle or resumed from pause
@@ -3871,11 +3864,6 @@ class PlaybackService : MediaLibraryService() {
 
         // Scrobbling: stop old song, start new song
         scrobbleManager?.onSongStop()
-        // And the local record, which needs the transition even when the track
-        // id doesn't change: repeat-one plays the same song again, and without
-        // this the second play through is a continuation of the first and is
-        // never counted.
-        ListeningRecorder.onStopped()
         val newSong = mediaItem?.toSong()
         val durationMs = exoPlayer.duration.takeIf { it > 0 }
         if (exoPlayer.isPlaying) {
@@ -5144,8 +5132,6 @@ class PlaybackService : MediaLibraryService() {
      */
     private fun reportProgress() {
         scope.launch {
-            // Whether the last tick counted listening on a remote speaker: see below.
-            var remoteSampling = false
             while (isActive) {
                 // Re-read every tick rather than captured once: the session
                 // moves between two players, and a sampler pinned to the one
@@ -5157,41 +5143,12 @@ class PlaybackService : MediaLibraryService() {
                     player.currentMediaItem?.mediaId?.let {
                         PlaybackTracker.onProgress(it, lastPositionSeconds)
                     }
-                    // The device's own listening record — see [ListeningRecorder],
-                    // which counts wall-clock time between ticks rather than
-                    // reading the position. This loop is the only place in the app
-                    // that ticks exactly while audio is coming out, which is what
-                    // makes it the right place to count from.
-                    player.currentMediaItem?.toSong()?.let {
-                        ListeningRecorder.onSample(it, player.duration)
-                    }
                     // Only two primitive preference values. Queue JSON is
                     // written from onTimelineChanged, never from this loop.
                     savePlaybackState(player)
                     // The renderer can settle on its format a moment after the
                     // track change, which no callback of ours follows up on.
                     publishNerdStats()
-                } else if (speakers.active) {
-                    // On a speaker (Cast, the watch) the phone's player is held paused on
-                    // purpose and the receiver owns the clock, so the branch above never runs and
-                    // none of that listening reached the listening record. The receiver's own
-                    // isPlaying is the tick here; the phone's current item is the receiver's track
-                    // (it follows the receiver), and the receiver knows the real length.
-                    val playingRemotely = speakers.isPlaying
-                    if (playingRemotely) {
-                        player?.currentMediaItem?.toSong()?.let {
-                            val length = speakers.durationMs.takeIf { d -> d != C.TIME_UNSET && d > 0 }
-                                ?: (player?.duration ?: 0L)
-                            ListeningRecorder.onSample(it, length)
-                        }
-                    } else if (remoteSampling) {
-                        // Paused on the speaker: close the gap like a local pause does.
-                        ListeningRecorder.onStopped()
-                    }
-                    remoteSampling = playingRemotely
-                } else if (remoteSampling) {
-                    remoteSampling = false
-                    ListeningRecorder.onStopped()
                 }
                 delay(PROGRESS_SAMPLE_MS)
             }
@@ -6416,9 +6373,6 @@ class PlaybackService : MediaLibraryService() {
         }
         scrobbleManager?.destroy()
         scrobbleManager = null
-        // Last chance to get the current track's minutes onto disk: the scope is
-        // cancelled a few lines down and the sampler goes with it.
-        ListeningRecorder.onStopped()
         // Discord, on the same terms as the ListenBrainz submit above: the
         // service scope is cancelled a few lines down, and a presence left up
         // would advertise a track that stopped when the process did — until

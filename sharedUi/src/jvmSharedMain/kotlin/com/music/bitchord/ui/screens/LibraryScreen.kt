@@ -97,7 +97,7 @@ fun LibraryScreen(
      * The way in to Replay at the head of the page — the row of Replay cards,
      * their placeholders while the history is read, or nothing at all.
      */
-    replay: @Composable () -> Unit,
+    replay: (@Composable () -> Unit)? = null,
     onSignIn: () -> Unit,
     onRetry: () -> Unit,
     refreshing: Boolean,
@@ -142,7 +142,9 @@ fun LibraryScreen(
                     )
                 }
             }
-            item(key = "replay") { replay() }
+            if (replay != null) {
+                item(key = "replay") { replay() }
+            }
             if (links.isNotEmpty()) {
                 item(key = "links") { LibraryLinkList(links = links, onClick = onShelfItemClick) }
             }
