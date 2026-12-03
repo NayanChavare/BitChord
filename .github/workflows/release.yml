@@ -133,16 +133,16 @@ jobs:
           cp "$match" "release-apks/$dest"
         }
 
-        copy_apk "*universal*.apk" "BitChord-${TAG}.apk"
-        copy_apk "*arm64-v8a*.apk" "BitChord-${TAG}_arm64-v8a.apk"
-        copy_apk "*armeabi-v7a*.apk" "BitChord-${TAG}_armeabi-v7a.apk"
+        copy_apk "*universal*.apk" "PTMusic-${TAG}.apk"
+        copy_apk "*arm64-v8a*.apk" "PTMusic-${TAG}_arm64-v8a.apk"
+        copy_apk "*armeabi-v7a*.apk" "PTMusic-${TAG}_armeabi-v7a.apk"
 
         ls -lh release-apks/
 
     - name: Upload Release APK Artifacts
       uses: actions/upload-artifact@v4
       with:
-        name: bitchord-${{ steps.version.outputs.tag }}
+        name: pt-music-${{ steps.version.outputs.tag }}
         path: release-apks/*.apk
         if-no-files-found: error
 
@@ -161,7 +161,7 @@ jobs:
 
         if gh release view "$TAG" >/dev/null 2>&1; then
           gh release upload "$TAG" release-apks/*.apk --clobber
-          EDIT_FLAGS=(--title "BitChord ${TAG}")
+          EDIT_FLAGS=(--title "PrismTube Music ${TAG}")
           if [ "${{ inputs.prerelease }}" = "true" ]; then
             EDIT_FLAGS+=(--prerelease)
           else
@@ -172,7 +172,7 @@ jobs:
           fi
           gh release edit "$TAG" "${EDIT_FLAGS[@]}"
         else
-          CREATE_FLAGS=(--title "BitChord ${TAG}")
+          CREATE_FLAGS=(--title "PrismTube Music ${TAG}")
           if [ "${{ inputs.prerelease }}" = "true" ]; then
             CREATE_FLAGS+=(--prerelease)
           else
