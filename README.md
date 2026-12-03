@@ -3,7 +3,7 @@
 <br/>
 <br/>
 
-<img src="Logo.png" alt="PrismTube Music (PT Music) app icon" width="190" />
+<img src="PTMusicLogo.png" alt="PrismTube Music (PT Music) app icon" width="190" />
 
 # PrismTube Music (`PT Music`)
 
