@@ -136,6 +136,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** Titles already on screen, so a later page can't repeat a shelf. */
     private val homeSeenTitles = mutableSetOf<String>()
 
+    /**
+     * Recent history songs and un-filtered Home shelves, declared before [init]
+     * because [loadHome] launches synchronously up to its first suspension point.
+     */
+    private var cachedHistorySongs: List<Song> = emptyList()
+    private var rawHomeShelves: List<HomeShelf> = emptyList()
+
     private val _homeLoadingMore = MutableStateFlow(false)
 
     /**
@@ -1992,9 +1999,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun isCurrentHomeLoad(identity: String?, generation: Long) =
         identity == listenerKey() && generation == homeLoadGeneration.get()
-
-    private var cachedHistorySongs: List<Song> = emptyList()
-    private var rawHomeShelves: List<HomeShelf> = emptyList()
 
     private fun currentTasteProfile(): TrendingPersonalizer.TasteProfile {
         val lib = (_library.value as? UiState.Success)?.data
