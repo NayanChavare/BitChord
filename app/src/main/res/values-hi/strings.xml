@@ -1619,4 +1619,32 @@
     <string name="replay_year_summary_minutes">सुने गए मिनट</string>
     <string name="replay_year_mute">स्टोरी म्यूट करें</string>
     <string name="replay_year_unmute">स्टोरी अनम्यूट करें</string>
+
+    <string name="spoof_video_streams">वीडियो स्ट्रीम स्पूफ़ करें</string>
+    <string name="spoof_video_streams_subtitle">सीधी प्ले करने योग्य स्ट्रीम के लिए Morphe YouTube Music क्लाइंट स्पूफ़िंग उपयोग करें</string>
+    <string name="client_spoofing">क्लाइंट स्पूफ़िंग</string>
+    <string name="client_spoofing_footer">चुनता है कि कौन-सा Morphe YouTube Music क्लाइंट प्लेयर अनुरोध संभालेगा।</string>
+    <string name="spoof_client_auto">ऑटो (Morphe YouTube Music)</string>
+    <string name="spoof_client_auto_detail">भरोसेमंद क्रम में Morphe YouTube Music क्लाइंट आज़माता है।</string>
+    <string name="spoof_client_android_music_reel_detail">सीधी प्रोग्रेसिव स्ट्रीम के लिए YouTube Music Android Reel क्लाइंट।</string>
+    <string name="spoof_client_android_music_no_sdk_detail">SDK जांच के बिना पुराना YouTube Music Android क्लाइंट।</string>
+    <string name="spoof_client_visionos_1_02_detail">AAC/HLS स्ट्रीम वाला Apple Vision Pro Safari क्लाइंट।</string>
+    <string name="spoof_client_visionos_1_06_detail">नया Apple Vision Pro क्लाइंट; इसमें AVC1 स्ट्रीम हो सकती हैं।</string>
+    <string name="spoof_client_android_vr_1_64_detail">स्टैंडअलोन VR हेडसेट क्लाइंट; JS सिग्नेचर डिकोडिंग से बचता है।</string>
+    <string name="trending_region">ट्रेंडिंग और चार्ट क्षेत्र</string>
+    <string name="trending_region_footer">होम पर ट्रेंडिंग और चार्ट को आपकी सुनने की पसंद से मिलाता है या किसी देश को चुनता है।</string>
+    <string name="trending_region_auto">सुनने की पसंद के अनुसार</string>
+    <string name="trending_region_auto_detail">आपकी लाइब्रेरी और इतिहास के आधार पर ट्रेंडिंग फ़िल्टर करता है।</string>
+    <string name="trending_region_global">वैश्विक</string>
+    <string name="trending_region_us">संयुक्त राज्य अमेरिका</string>
+    <string name="trending_region_gb">यूनाइटेड किंगडम</string>
+    <string name="trending_region_ca">कनाडा</string>
+    <string name="trending_region_au">ऑस्ट्रेलिया</string>
+    <string name="trending_region_de">जर्मनी</string>
+    <string name="trending_region_fr">फ़्रांस</string>
+    <string name="trending_region_es">स्पेन</string>
+    <string name="trending_region_br">ब्राज़ील</string>
+    <string name="trending_region_jp">जापान</string>
+    <string name="trending_region_kr">दक्षिण कोरिया</string>
+    <string name="trending_region_in">भारत</string>
 </resources>

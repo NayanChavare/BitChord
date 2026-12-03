@@ -32,10 +32,9 @@ import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
-import com.metrolist.innertubex.extraction.StreamResolveException
 import com.music.bitchord.data.Http
 import com.music.bitchord.data.TrackLog
-import com.music.bitchord.data.innertube.InnerTubeXResolver
+import com.music.bitchord.data.innertube.MorpheSpoofResolver
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.playback.ChunkedDataSource
@@ -117,7 +116,7 @@ object MusicVideoEngine {
     private var seekLeadMs = 250L
 
     /** Resolved streams by video: the stream, the height it was asked at, and when. */
-    private val streams = LinkedHashMap<String, Triple<InnerTubeXResolver.VideoStream, Int, Long>>()
+    private val streams = LinkedHashMap<String, Triple<MorpheSpoofResolver.VideoStream, Int, Long>>()
 
     /**
      * Tracks with no picture to show, so a track change back to one doesn't ask
@@ -138,7 +137,7 @@ object MusicVideoEngine {
         // Signing in is what opens an age gate, so every "no picture" verdict
         // and every URL minted for the old session is owed a fresh ask.
         scope.launch {
-            InnerTubeXResolver.sessionGeneration.drop(1).collect {
+            MorpheSpoofResolver.sessionGeneration.drop(1).collect {
                 noPicture.clear()
                 streams.clear()
                 refused.clear()
@@ -233,8 +232,7 @@ object MusicVideoEngine {
             if (profile != null && isRefusal(error)) {
                 val skip = refused.getOrPut(id) { HashSet() }
                 if (skip.add(profile) && skip.size <= MAX_REFUSED_CLIENTS) {
-                    TrackLog.w(TAG, "video: $profile refused; asking the next client", about = id)
-                    InnerTubeXResolver.onVideoRefused()
+                    TrackLog.w(TAG, "video: $profile refused; asking the next Morphe client", about = id)
                     load(id)
                     return
                 }
@@ -380,21 +378,11 @@ object MusicVideoEngine {
      * [InnerTubeXResolver.extractVideo]. A video that needed it is asked that
      * way from the start next time.
      */
-    private suspend fun resolve(videoId: String, cap: Int): InnerTubeXResolver.VideoStream? {
+    private suspend fun resolve(videoId: String, cap: Int): MorpheSpoofResolver.VideoStream? {
         val skip = refused[videoId].orEmpty().toSet()
-        if (videoId !in ageGated) {
-            val plain = try {
-                withContext(Dispatchers.IO) { InnerTubeXResolver.extractVideo(videoId, cap, skip) }
-            } catch (e: StreamResolveException) {
-                if (e.reason !in ESCALATED_REASONS) throw e
-                null
-            }
-            if (plain != null) return plain
-            TrackLog.d(TAG, "video: nothing asked plainly; asking as age-restricted", about = videoId)
-        }
         return withContext(Dispatchers.IO) {
-            InnerTubeXResolver.extractVideo(videoId, cap, skip, ageRestricted = true)
-        }?.also { ageGated += videoId }
+            MorpheSpoofResolver.resolveVideoCandidate(videoId, cap, skip)
+        }
     }
 
     private fun load(videoId: String) {
@@ -408,18 +396,7 @@ object MusicVideoEngine {
                     ?: resolve(videoId, cap)?.also { streams[videoId] = Triple(it, cap, System.currentTimeMillis()) }
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: StreamResolveException) {
-                TrackLog.w(TAG, "video: no picture (${e.reason}): ${e.message}", about = videoId)
-                if (loadedId != videoId) return@launch
-                loadedId = null
-                // Settled until something changes it: the age gate by a sign-in
-                // (which clears [noPicture]), the rest not at all. A network
-                // failure is asked again on the next surface or track change.
-                if (e.reason != StreamResolveException.Reason.NETWORK) noPicture += videoId
-                return@launch
             } catch (e: Exception) {
-                // Not remembered as pictureless: the next surface or track
-                // change asks again.
                 TrackLog.w(TAG, "video: couldn't resolve the picture: ${e.message}", about = videoId)
                 if (loadedId == videoId) loadedId = null
                 return@launch
@@ -449,7 +426,7 @@ object MusicVideoEngine {
         }
     }
 
-    private fun cachedStream(videoId: String, cap: Int): InnerTubeXResolver.VideoStream? {
+    private fun cachedStream(videoId: String, cap: Int): MorpheSpoofResolver.VideoStream? {
         val (stream, askedFor, at) = streams[videoId] ?: return null
         if (askedFor != cap || System.currentTimeMillis() - at > STREAM_TTL_MS) {
             streams.remove(videoId)
@@ -537,16 +514,6 @@ object MusicVideoEngine {
 
     /** How many refused clients a picture is worth before it's given up — the audio's three. */
     private const val MAX_REFUSED_CLIENTS = 3
-
-    /**
-     * What the plain ask fails with when the age gate is why: InnerTubeX names
-     * the gate only when no client answered at all, and otherwise reports the
-     * clients that answered without a picture as no playable stream.
-     */
-    private val ESCALATED_REASONS = setOf(
-        StreamResolveException.Reason.AGE_RESTRICTED,
-        StreamResolveException.Reason.NO_PLAYABLE_STREAM,
-    )
 }
 
 /**

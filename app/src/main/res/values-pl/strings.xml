@@ -1671,4 +1671,32 @@
     <string name="replay_year_summary_minutes">Przesłuchane minuty</string>
     <string name="replay_year_mute">Wycisz historię</string>
     <string name="replay_year_unmute">Włącz dźwięk historii</string>
+
+    <string name="spoof_video_streams">Podszywanie strumieni wideo</string>
+    <string name="spoof_video_streams_subtitle">Używaj podszywania klientów Morphe YouTube Music do bezpośredniego odtwarzania</string>
+    <string name="client_spoofing">Podszywanie klienta</string>
+    <string name="client_spoofing_footer">Wybiera, który klient Morphe YouTube Music obsługuje żądania odtwarzacza.</string>
+    <string name="spoof_client_auto">Auto (Morphe YouTube Music)</string>
+    <string name="spoof_client_auto_detail">Próbuje klientów Morphe YouTube Music według niezawodności.</string>
+    <string name="spoof_client_android_music_reel_detail">Klient YouTube Music Android Reel dla bezpośrednich strumieni progresywnych.</string>
+    <string name="spoof_client_android_music_no_sdk_detail">Starszy klient YouTube Music Android bez sprawdzania wersji SDK.</string>
+    <string name="spoof_client_visionos_1_02_detail">Klient Safari Apple Vision Pro ze strumieniami AAC/HLS.</string>
+    <string name="spoof_client_visionos_1_06_detail">Nowszy klient Apple Vision Pro; może zawierać strumienie AVC1.</string>
+    <string name="spoof_client_android_vr_1_64_detail">Samodzielny klient gogli VR; omija deszyfrowanie podpisu JS.</string>
+    <string name="trending_region">Region Na czasie i List przebojów</string>
+    <string name="trending_region_footer">Dopasowuje sekcję Na czasie i Listy przebojów do Twojego gustu lub wybranego kraju.</string>
+    <string name="trending_region_auto">Dopasuj do gustu</string>
+    <string name="trending_region_auto_detail">Filtruje sekcję Na czasie według biblioteki i historii odsłuchań.</string>
+    <string name="trending_region_global">Globalnie</string>
+    <string name="trending_region_us">Stany Zjednoczone</string>
+    <string name="trending_region_gb">Wielka Brytania</string>
+    <string name="trending_region_ca">Kanada</string>
+    <string name="trending_region_au">Australia</string>
+    <string name="trending_region_de">Niemcy</string>
+    <string name="trending_region_fr">Francja</string>
+    <string name="trending_region_es">Hiszpania</string>
+    <string name="trending_region_br">Brazylia</string>
+    <string name="trending_region_jp">Japonia</string>
+    <string name="trending_region_kr">Korea Południowa</string>
+    <string name="trending_region_in">Indie</string>
 </resources>

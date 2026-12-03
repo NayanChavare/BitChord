@@ -1466,4 +1466,32 @@
     <string name="replay_year_summary_minutes">감상한 시간(분)</string>
     <string name="replay_year_mute">스토리 음소거</string>
     <string name="replay_year_unmute">스토리 음소거 해제</string>
+
+    <string name="spoof_video_streams">동영상 스트림 스푸핑</string>
+    <string name="spoof_video_streams_subtitle">직접 재생 가능한 스트림을 위해 Morphe YouTube Music 클라이언트 스푸핑 사용</string>
+    <string name="client_spoofing">클라이언트 스푸핑</string>
+    <string name="client_spoofing_footer">플레이어 요청을 처리할 Morphe YouTube Music 클라이언트를 선택합니다.</string>
+    <string name="spoof_client_auto">자동 (Morphe YouTube Music)</string>
+    <string name="spoof_client_auto_detail">신뢰도 순서대로 Morphe YouTube Music 클라이언트를 시도합니다.</string>
+    <string name="spoof_client_android_music_reel_detail">직접 프로그레시브 스트림용 YouTube Music Android Reel 클라이언트.</string>
+    <string name="spoof_client_android_music_no_sdk_detail">SDK 버전 확인이 없는 구형 YouTube Music Android 클라이언트.</string>
+    <string name="spoof_client_visionos_1_02_detail">AAC/HLS 스트림을 사용하는 Apple Vision Pro Safari 클라이언트.</string>
+    <string name="spoof_client_visionos_1_06_detail">최신 Apple Vision Pro 클라이언트(AVC1 스트림 포함 가능).</string>
+    <string name="spoof_client_android_vr_1_64_detail">JS 서명 복호화를 우회하는 독립형 VR 헤드셋 클라이언트.</string>
+    <string name="trending_region">인기 급상승 및 차트 지역</string>
+    <string name="trending_region_footer">홈의 인기 급상승 및 차트를 청취 취향에 맞추거나 특정 국가 차트를 선택합니다.</string>
+    <string name="trending_region_auto">청취 취향에 맞춤</string>
+    <string name="trending_region_auto_detail">보관함과 재생 기록을 바탕으로 관련 없는 지역 곡을 필터링합니다.</string>
+    <string name="trending_region_global">글로벌</string>
+    <string name="trending_region_us">미국</string>
+    <string name="trending_region_gb">영국</string>
+    <string name="trending_region_ca">캐나다</string>
+    <string name="trending_region_au">오스트레일리아</string>
+    <string name="trending_region_de">독일</string>
+    <string name="trending_region_fr">프랑스</string>
+    <string name="trending_region_es">스페인</string>
+    <string name="trending_region_br">브라질</string>
+    <string name="trending_region_jp">일본</string>
+    <string name="trending_region_kr">대한민국</string>
+    <string name="trending_region_in">인도</string>
 </resources>

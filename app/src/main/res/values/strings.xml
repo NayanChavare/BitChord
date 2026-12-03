@@ -1498,4 +1498,39 @@
     <string name="replay_year_summary_minutes">Minutes listened</string>
     <string name="replay_year_mute">Mute the story</string>
     <string name="replay_year_unmute">Unmute the story</string>
+
+    <!-- Morphe spoofing & Trending personalization -->
+    <string name="spoof_video_streams">Spoof video streams</string>
+    <string name="spoof_video_streams_subtitle">Use Morphe YouTube Music client spoofing for direct playable streams</string>
+    <string name="client_spoofing">Client spoofing</string>
+    <string name="client_spoofing_footer">Selects which Morphe YouTube Music client handles player requests. Auto tries recommended non-SABR clients in order.</string>
+    <string name="spoof_client_auto">Auto (Morphe YouTube Music)</string>
+    <string name="spoof_client_auto_detail">Tries Morphe YouTube Music clients in order of reliability.</string>
+    <string name="spoof_client_android_music_reel" translatable="false">Android Music Reel (9.05.52)</string>
+    <string name="spoof_client_android_music_reel_detail">YouTube Music Android Reel client for direct progressive streams.</string>
+    <string name="spoof_client_android_music_no_sdk" translatable="false">Android Music No SDK (7.12.52)</string>
+    <string name="spoof_client_android_music_no_sdk_detail">Legacy YouTube Music Android client without SDK version checks.</string>
+    <string name="spoof_client_visionos_1_02" translatable="false">visionOS 1.02</string>
+    <string name="spoof_client_visionos_1_02_detail">Apple Vision Pro Safari client with AAC/HLS streams.</string>
+    <string name="spoof_client_visionos_1_06" translatable="false">visionOS 1.06</string>
+    <string name="spoof_client_visionos_1_06_detail">Newer Apple Vision Pro client; may include AVC1 streams.</string>
+    <string name="spoof_client_android_vr_1_64" translatable="false">Android VR 1.64 (Pico)</string>
+    <string name="spoof_client_android_vr_1_64_detail">Standalone VR headset client; avoids JS signature deciphering.</string>
+
+    <string name="trending_region">Trending &amp; Charts region</string>
+    <string name="trending_region_footer">Matches Trending and Charts shelves on Home to your listening taste, or picks an explicit country chart.</string>
+    <string name="trending_region_auto">Match listening taste</string>
+    <string name="trending_region_auto_detail">Filters Trending using your library and history so unrequested regional tracks do not clutter Home.</string>
+    <string name="trending_region_global">Global</string>
+    <string name="trending_region_us">United States</string>
+    <string name="trending_region_gb">United Kingdom</string>
+    <string name="trending_region_ca">Canada</string>
+    <string name="trending_region_au">Australia</string>
+    <string name="trending_region_de">Germany</string>
+    <string name="trending_region_fr">France</string>
+    <string name="trending_region_es">Spain</string>
+    <string name="trending_region_br">Brazil</string>
+    <string name="trending_region_jp">Japan</string>
+    <string name="trending_region_kr">South Korea</string>
+    <string name="trending_region_in">India</string>
 </resources>

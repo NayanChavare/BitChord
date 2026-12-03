@@ -89,4 +89,88 @@ class MorpheSpoofResolverTest {
         assertEquals("Video unavailable", unplayable.reason)
         assertNull(MorpheSpoofResolver.selectFormat(emptyList(), maxKbps = 256))
     }
+
+    @Test
+    fun `spoof client preference maps all morphe youtube music clients`() {
+        assertNull(MorpheSpoofResolver.SpoofClientPreference.AUTO.toSpoofClient())
+        assertEquals(
+            MorpheSpoofResolver.SpoofClient.ANDROID_MUSIC_REEL,
+            MorpheSpoofResolver.SpoofClientPreference.ANDROID_MUSIC_REEL.toSpoofClient(),
+        )
+        assertEquals(
+            MorpheSpoofResolver.SpoofClient.ANDROID_MUSIC_NO_SDK,
+            MorpheSpoofResolver.SpoofClientPreference.ANDROID_MUSIC_NO_SDK.toSpoofClient(),
+        )
+        assertEquals(
+            MorpheSpoofResolver.SpoofClient.VISIONOS_1_02,
+            MorpheSpoofResolver.SpoofClientPreference.VISIONOS_1_02.toSpoofClient(),
+        )
+        assertEquals(
+            MorpheSpoofResolver.SpoofClient.VISIONOS_1_06,
+            MorpheSpoofResolver.SpoofClientPreference.VISIONOS_1_06.toSpoofClient(),
+        )
+        assertEquals(
+            MorpheSpoofResolver.SpoofClient.ANDROID_VR_1_64,
+            MorpheSpoofResolver.SpoofClientPreference.ANDROID_VR_1_64.toSpoofClient(),
+        )
+    }
+
+    @Test
+    fun `background playback restrictions stripped when stream urls exist`() {
+        val restrictedWithStream = """
+            {
+              "playabilityStatus": {
+                "status": "UNPLAYABLE",
+                "playableInEmbed": false,
+                "reason": "Playback is unavailable in background"
+              },
+              "streamingData": {
+                "adaptiveFormats": [
+                  { "itag": 140, "mimeType": "audio/mp4; codecs=\"mp4a.40.2\"", "bitrate": 128000, "url": "https://example.googlevideo.com/140" }
+                ]
+              }
+            }
+        """.trimIndent()
+        val outcome = MorpheSpoofResolver.parsePlayerResponse(restrictedWithStream, wrappedInReel = false)
+        assertTrue(outcome is MorpheSpoofResolver.ParseOutcome.Ok)
+        val ok = outcome as MorpheSpoofResolver.ParseOutcome.Ok
+        assertEquals(140, ok.formats.single().itag)
+    }
+
+    @Test
+    fun `pickBestVideoFormat skips square covers and prefers h264 avc1 over av01`() {
+        val squareOnly = listOf(
+            MorpheSpoofResolver.RawFormat(
+                url = "https://example.googlevideo.com/square",
+                kbps = 500,
+                mimeType = "video/mp4; codecs=\"avc1.4d401f\"",
+                itag = 18,
+                width = 720,
+                height = 720,
+            ),
+        )
+        assertNull(MorpheSpoofResolver.pickBestVideoFormat(squareOnly, maxHeight = 720))
+
+        val formats = listOf(
+            MorpheSpoofResolver.RawFormat(
+                url = "https://example.googlevideo.com/av01-720",
+                kbps = 1200,
+                mimeType = "video/mp4; codecs=\"av01.0.05M.08\"",
+                itag = 398,
+                width = 1280,
+                height = 720,
+            ),
+            MorpheSpoofResolver.RawFormat(
+                url = "https://example.googlevideo.com/avc1-720",
+                kbps = 1500,
+                mimeType = "video/mp4; codecs=\"avc1.4d401f\"",
+                itag = 136,
+                width = 1280,
+                height = 720,
+            ),
+        )
+        val (picked, heights) = MorpheSpoofResolver.pickBestVideoFormat(formats, maxHeight = 720)!!
+        assertEquals(136, picked.itag)
+        assertEquals(listOf(720), heights)
+    }
 }

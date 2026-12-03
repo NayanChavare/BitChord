@@ -215,9 +215,22 @@ object InnertubeParser {
             .orEmpty()
 
         return sections.mapNotNull { section ->
+            if (isAdOrPromoSection(section)) return@mapNotNull null
             section.o("musicCarouselShelfRenderer")?.let(::carouselShelf)
                 ?: section.o("musicShelfRenderer")?.let(::plainShelf)
         }
+    }
+
+    /** Morphe Hide-Ads rule: drop promo banners, upsell cards, and ad slots from feeds. */
+    private fun isAdOrPromoSection(section: JsonElement): Boolean {
+        val obj = section as? JsonObject ?: return false
+        return obj.containsKey("statementBannerRenderer") ||
+            obj.containsKey("musicCompactBannerRenderer") ||
+            obj.containsKey("mealbarPromoRenderer") ||
+            obj.containsKey("alertBannerPromoRenderer") ||
+            obj.containsKey("adSlotRenderer") ||
+            obj.containsKey("musicAdRenderer") ||
+            obj.containsKey("bannerPromoRenderer")
     }
 
     /**
@@ -278,6 +291,7 @@ object InnertubeParser {
         fun walk(node: JsonElement) {
             when (node) {
                 is JsonObject -> {
+                    if (isAdOrPromoSection(node)) return
                     (node["musicCarouselShelfRenderer"] as? JsonObject)
                         ?.let(::carouselShelf)?.let(out::add)
                     (node["musicShelfRenderer"] as? JsonObject)

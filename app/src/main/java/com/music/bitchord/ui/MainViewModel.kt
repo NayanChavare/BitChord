@@ -14,6 +14,7 @@ import com.music.bitchord.auth.adjacentProfile
 import com.music.bitchord.data.AppUpdateChecker
 import com.music.bitchord.data.LocalMediaRepository
 import com.music.bitchord.data.LikeState
+import com.music.bitchord.data.TrendingPersonalizer
 import com.music.bitchord.data.YtMusicRepository
 import com.music.bitchord.data.TopPicks
 import com.music.bitchord.data.AppleArtistPhotos
@@ -1607,6 +1608,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 .collect { reloadRemoteDetail(com.music.bitchord.data.smb.SmbConfig.BROWSE_ID) }
         }
         viewModelScope.launch {
+            AppSettings.trendingRegion.drop(1).collect { loadHome() }
+        }
+        viewModelScope.launch {
             // A leftover APK only means "Install Now" for the session that
             // downloaded it — see AppUpdateChecker.clearCache.
             AppUpdateChecker.clearCache(getApplication())
@@ -1834,6 +1838,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _home.value = UiState.Loading
         homeContinuation = null
         homeSeenTitles.clear()
+        rawHomeShelves = emptyList()
         _homeLoadingMore.value = false
         _homeRecentlyPlayedLoading.value = _signedIn.value
         // The core feed plus one browse per supplement. Recently played is left
@@ -1842,9 +1847,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _homePendingShelves.value = 1 + YtMusicRepository.HOME_SUPPLEMENT_BROWSE_IDS.size
         loadTopPicks(identity, rebuild = false)
         viewModelScope.launch {
+            val browseRegion = resolveTrendingBrowseRegion()
             launch {
                 try {
-                    YtMusicRepository.home()
+                    YtMusicRepository.home(browseRegion)
                         .onSuccess { feed ->
                             if (!isCurrentHomeLoad(identity, generation)) return@onSuccess
                             homeContinuation = feed.continuation
@@ -1876,7 +1882,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             YtMusicRepository.HOME_SUPPLEMENT_BROWSE_IDS.forEach { browseId ->
                 launch {
                     try {
-                        YtMusicRepository.homeSupplement(browseId).onSuccess { shelves ->
+                        YtMusicRepository.homeSupplement(browseId, browseRegion).onSuccess { shelves ->
                             if (isCurrentHomeLoad(identity, generation)) publishHomeShelves(shelves)
                         }
                     } finally {
@@ -1987,21 +1993,70 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun isCurrentHomeLoad(identity: String?, generation: Long) =
         identity == listenerKey() && generation == homeLoadGeneration.get()
 
+    private var cachedHistorySongs: List<Song> = emptyList()
+    private var rawHomeShelves: List<HomeShelf> = emptyList()
+
+    private fun currentTasteProfile(): TrendingPersonalizer.TasteProfile {
+        val lib = (_library.value as? UiState.Success)?.data
+        val songs = buildList {
+            lib?.let {
+                addAll(it.likedSongs)
+                addAll(it.librarySongs)
+            }
+            (_history.value as? UiState.Success)?.data?.let(::addAll)
+            addAll(cachedHistorySongs)
+        }.distinctBy { it.videoId }
+        val extraArtists = lib?.shelves?.flatMap { shelf ->
+            shelf.items.map { it.subtitle }
+        }.orEmpty()
+        return TrendingPersonalizer.TasteProfile.fromSongs(songs, extraArtists)
+    }
+
+    private suspend fun resolveTrendingBrowseRegion(): String? {
+        if (cachedHistorySongs.isEmpty() && _signedIn.value) {
+            cachedHistorySongs = YtMusicRepository.recentHistory().getOrDefault(emptyList())
+        }
+        return TrendingPersonalizer.resolveBrowseRegion(
+            preference = AppSettings.trendingRegion.value,
+            deviceRegion = Innertube.currentRegion,
+            taste = currentTasteProfile(),
+        )
+    }
+
+    private fun repersonalizeLoadedHome() {
+        if (rawHomeShelves.isEmpty() || _home.value !is UiState.Success) return
+        val personalized = TrendingPersonalizer.personalize(
+            rawHomeShelves,
+            currentTasteProfile(),
+            AppSettings.trendingRegion.value,
+        )
+        _home.value = UiState.Success(personalized)
+    }
+
     private fun publishHomeShelves(shelves: List<HomeShelf>, prepend: Boolean = false) {
-        val existing = (_home.value as? UiState.Success)?.data.orEmpty()
+        val region = AppSettings.trendingRegion.value
+        val taste = currentTasteProfile()
         if (prepend) {
             // YouTube's core home can also contain a stale "Recently played"
             // shelf. The dedicated history endpoint wins and replaces it.
             val replacing = shelves.map { it.title.lowercase(Locale.ROOT) }.toSet()
             homeSeenTitles.addAll(replacing)
-            _home.value = UiState.Success(shelves + existing.filterNot {
+            rawHomeShelves = shelves + rawHomeShelves.filterNot {
                 it.title.lowercase(Locale.ROOT) in replacing
-            })
+            }
+            _home.value = UiState.Success(
+                TrendingPersonalizer.personalize(rawHomeShelves, taste, region),
+            )
             return
         }
-        val added = shelves.withoutRepeatsOf(existing)
+        val addedRaw = shelves.withoutRepeatsOf(rawHomeShelves)
             .filter { homeSeenTitles.add(it.title.lowercase(Locale.ROOT)) }
-        if (added.isNotEmpty()) _home.value = UiState.Success(existing + added)
+        if (addedRaw.isNotEmpty()) {
+            rawHomeShelves = rawHomeShelves + addedRaw
+            _home.value = UiState.Success(
+                TrendingPersonalizer.personalize(rawHomeShelves, taste, region),
+            )
+        }
     }
 
     /** Refreshes the core feed without blanking the current Play page first. */
@@ -2010,13 +2065,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // Top Picks keeps to its hour; a pull refreshes the feed, not the
         // picks, unless the hour has already turned over.
         if (topPicksJob?.isActive != true) loadTopPicks(identity, rebuild = false)
-        YtMusicRepository.home().onSuccess { feed ->
+        val browseRegion = resolveTrendingBrowseRegion()
+        YtMusicRepository.home(browseRegion).onSuccess { feed ->
             if (identity != listenerKey()) return@onSuccess
             homeContinuation = feed.continuation
             homeSeenTitles.clear()
-            val shelves = feed.shelves.withoutRepeatsOf(emptyList())
+            rawHomeShelves = feed.shelves.withoutRepeatsOf(emptyList())
                 .filter { homeSeenTitles.add(it.title.lowercase(Locale.ROOT)) }
-            if (shelves.isNotEmpty()) _home.value = UiState.Success(shelves)
+            val personalized = TrendingPersonalizer.personalize(
+                rawHomeShelves,
+                currentTasteProfile(),
+                AppSettings.trendingRegion.value,
+            )
+            if (personalized.isNotEmpty()) _home.value = UiState.Success(personalized)
         }
         recent?.await()?.onSuccess { shelf ->
             if (identity == listenerKey()) shelf?.let { publishHomeShelves(listOf(it), prepend = true) }
@@ -2036,14 +2097,22 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             YtMusicRepository.moreHome(token).onSuccess { feed ->
                 if (identity == listenerKey()) {
-                    val existing = (_home.value as? UiState.Success)?.data ?: emptyList()
-                    val added = feed.shelves.withoutRepeatsOf(existing)
+                    val addedRaw = feed.shelves.withoutRepeatsOf(rawHomeShelves)
                         .filter { homeSeenTitles.add(it.title.lowercase(Locale.ROOT)) }
                     // A page with nothing new signals the feed has looped back on
                     // itself rather than run dry with a token still attached —
                     // treat it the same as exhausted so scrolling can't spin here.
-                    homeContinuation = feed.continuation.takeIf { added.isNotEmpty() }
-                    if (added.isNotEmpty()) _home.value = UiState.Success(existing + added)
+                    homeContinuation = feed.continuation.takeIf { addedRaw.isNotEmpty() }
+                    if (addedRaw.isNotEmpty()) {
+                        rawHomeShelves = rawHomeShelves + addedRaw
+                        _home.value = UiState.Success(
+                            TrendingPersonalizer.personalize(
+                                rawHomeShelves,
+                                currentTasteProfile(),
+                                AppSettings.trendingRegion.value,
+                            ),
+                        )
+                    }
                 }
             }
             if (identity == listenerKey()) _homeLoadingMore.value = false
@@ -2070,7 +2139,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             },
             onFailure = { UiState.Error(it.friendly()) },
         )
-        if (identity == listenerKey()) _library.value = next
+        if (identity == listenerKey()) {
+            _library.value = next
+            repersonalizeLoadedHome()
+        }
     }
 
     /**

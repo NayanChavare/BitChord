@@ -11,7 +11,9 @@ import androidx.media3.common.Player
 import com.music.bitchord.BuildConfig
 import com.music.bitchord.auth.AuthStore
 import com.music.bitchord.data.scrobbling.ScrobbleRetry
+import com.music.bitchord.data.TrendingRegion
 import com.music.bitchord.data.canvas.SpotifyToken
+import com.music.bitchord.data.innertube.MorpheSpoofResolver
 import com.music.bitchord.data.innertube.StreamResolver
 import com.music.bitchord.data.lyrics.LyricsSource
 import com.music.bitchord.playback.EqLayout
@@ -469,6 +471,15 @@ object AppSettings {
     /** Drops haze blur (status bar, mini player, bottom fade, lyrics focus) for a solid-fill look. */
     val reduceDynamicBlur = MutableStateFlow(false)
 
+    /** Uses Morphe's YouTube Music client spoofing to avoid stream blocks and SABR throttling. */
+    val spoofVideoStreams = MutableStateFlow(true)
+
+    /** Specific Morphe YouTube Music client, or Auto to try recommended Morphe clients in order. */
+    val spoofClientType = MutableStateFlow(MorpheSpoofResolver.SpoofClientPreference.AUTO)
+
+    /** Preferred region for Home Trending and Charts shelves, or Auto to follow listener taste. */
+    val trendingRegion = MutableStateFlow(TrendingRegion.AUTO)
+
     /**
      * Draws the player's glyphs and text, and the dark menus' rows, in plain white
      * over what is behind them instead of blending the artwork's colour into them.
@@ -922,6 +933,13 @@ object AppSettings {
         hideVolumeBar.value = prefs.getBoolean(KEY_HIDE_VOLUME_BAR, false)
         hideStatusBarInPlayer.value = prefs.getBoolean(KEY_HIDE_STATUS_BAR_IN_PLAYER, false)
         hideSongStatus.value = prefs.getBoolean(KEY_HIDE_SONG_STATUS, false)
+        spoofVideoStreams.value = prefs.getBoolean(KEY_SPOOF_VIDEO_STREAMS, true)
+        spoofClientType.value = MorpheSpoofResolver.SpoofClientPreference.fromKey(
+            prefs.getString(KEY_SPOOF_CLIENT_TYPE, null),
+        )
+        trendingRegion.value = TrendingRegion.fromKey(
+            prefs.getString(KEY_TRENDING_REGION, null),
+        )
         hideLyricsPreview.value = true
         lyricsCardLogo.value = prefs.getBoolean(KEY_LYRICS_CARD_LOGO, true)
         showQueueHistory.value = prefs.getBoolean(KEY_SHOW_QUEUE_HISTORY, false)
@@ -1317,6 +1335,26 @@ object AppSettings {
     fun setHideSongStatus(value: Boolean) {
         hideSongStatus.value = value
         prefs.edit().putBoolean(KEY_HIDE_SONG_STATUS, value).apply()
+    }
+
+    fun setSpoofVideoStreams(value: Boolean) {
+        if (spoofVideoStreams.value == value) return
+        spoofVideoStreams.value = value
+        prefs.edit().putBoolean(KEY_SPOOF_VIDEO_STREAMS, value).apply()
+        StreamResolver.forgetResolved()
+    }
+
+    fun setSpoofClientType(value: MorpheSpoofResolver.SpoofClientPreference) {
+        if (spoofClientType.value == value) return
+        spoofClientType.value = value
+        prefs.edit().putString(KEY_SPOOF_CLIENT_TYPE, value.key).apply()
+        StreamResolver.forgetResolved()
+    }
+
+    fun setTrendingRegion(value: TrendingRegion) {
+        if (trendingRegion.value == value) return
+        trendingRegion.value = value
+        prefs.edit().putString(KEY_TRENDING_REGION, value.name).apply()
     }
 
     fun setLyricsCardLogo(value: Boolean) {
@@ -2100,6 +2138,9 @@ object AppSettings {
     private const val KEY_HIDE_VOLUME_BAR = "hide_volume_bar"
     private const val KEY_HIDE_STATUS_BAR_IN_PLAYER = "hide_status_bar_in_player"
     private const val KEY_HIDE_SONG_STATUS = "hide_song_status"
+    private const val KEY_SPOOF_VIDEO_STREAMS = "morphe_spoof_video_streams"
+    private const val KEY_SPOOF_CLIENT_TYPE = "morphe_spoof_client_type"
+    private const val KEY_TRENDING_REGION = "trending_region"
     private const val KEY_LYRICS_CARD_LOGO = "lyrics_card_logo"
     private const val KEY_SHOW_QUEUE_HISTORY = "show_queue_history"
     private const val KEY_SWIPE_TO_PLAY_NEXT = "swipe_to_play_next"

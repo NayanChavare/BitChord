@@ -1591,4 +1591,32 @@
     <string name="replay_year_summary_minutes">再生時間（分）</string>
     <string name="replay_year_mute">ストーリーをミュート</string>
     <string name="replay_year_unmute">ストーリーのミュートを解除</string>
+
+    <string name="spoof_video_streams">動画ストリームを偽装</string>
+    <string name="spoof_video_streams_subtitle">直接再生用に Morphe YouTube Music クライアント偽装を使用します</string>
+    <string name="client_spoofing">クライアント偽装</string>
+    <string name="client_spoofing_footer">リクエストを処理する Morphe YouTube Music クライアントを選択します。自動では推奨クライアントを順番に試します。</string>
+    <string name="spoof_client_auto">自動 (Morphe YouTube Music)</string>
+    <string name="spoof_client_auto_detail">信頼性の高い順に Morphe YouTube Music クライアントを試します。</string>
+    <string name="spoof_client_android_music_reel_detail">直接プログレッシブストリーム向けの YouTube Music Android Reel クライアント。</string>
+    <string name="spoof_client_android_music_no_sdk_detail">SDK バージョンチェックなしの旧 YouTube Music Android クライアント。</string>
+    <string name="spoof_client_visionos_1_02_detail">AAC/HLS ストリーム対応の Apple Vision Pro Safari クライアント。</string>
+    <string name="spoof_client_visionos_1_06_detail">新しい Apple Vision Pro クライアント。AVC1 ストリームが含まれる場合があります。</string>
+    <string name="spoof_client_android_vr_1_64_detail">JS 署名復号を不要とするスタンドアロン VR クライアント。</string>
+    <string name="trending_region">急上昇とチャートの地域</string>
+    <string name="trending_region_footer">ホームの急上昇とチャートを再生履歴に合わせて調整するか、国を明示的に指定します。</string>
+    <string name="trending_region_auto">再生傾向に合わせる</string>
+    <string name="trending_region_auto_detail">ライブラリと履歴を使って無関係な地域の曲を除外します。</string>
+    <string name="trending_region_global">グローバル</string>
+    <string name="trending_region_us">アメリカ合衆国</string>
+    <string name="trending_region_gb">イギリス</string>
+    <string name="trending_region_ca">カナダ</string>
+    <string name="trending_region_au">オーストラリア</string>
+    <string name="trending_region_de">ドイツ</string>
+    <string name="trending_region_fr">フランス</string>
+    <string name="trending_region_es">スペイン</string>
+    <string name="trending_region_br">ブラジル</string>
+    <string name="trending_region_jp">日本</string>
+    <string name="trending_region_kr">韓国</string>
+    <string name="trending_region_in">インド</string>
 </resources>

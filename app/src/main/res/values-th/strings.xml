@@ -1596,4 +1596,32 @@
     <string name="replay_year_summary_minutes">จำนวนนาทีที่ฟัง</string>
     <string name="replay_year_mute">ปิดเสียงสตอรี่</string>
     <string name="replay_year_unmute">เปิดเสียงสตอรี่</string>
+
+    <string name="spoof_video_streams">ปลอมแปลงสตรีมวิดีโอ</string>
+    <string name="spoof_video_streams_subtitle">ใช้การปลอมแปลงไคลเอนต์ Morphe YouTube Music สำหรับสตรีมโดยตรง</string>
+    <string name="client_spoofing">การปลอมแปลงไคลเอนต์</string>
+    <string name="client_spoofing_footer">เลือกไคลเอนต์ Morphe YouTube Music สำหรับคำขอสตรีม อัตโนมัติจะลองตามลำดับความเสถียร</string>
+    <string name="spoof_client_auto">อัตโนมัติ (Morphe YouTube Music)</string>
+    <string name="spoof_client_auto_detail">ลองไคลเอนต์ Morphe YouTube Music ตามลำดับความเสถียร</string>
+    <string name="spoof_client_android_music_reel_detail">ไคลเอนต์ YouTube Music Android Reel สำหรับสตรีมโดยตรง</string>
+    <string name="spoof_client_android_music_no_sdk_detail">ไคลเอนต์ YouTube Music Android รุ่นเก่าโดยไม่ตรวจสอบ SDK</string>
+    <string name="spoof_client_visionos_1_02_detail">ไคลเอนต์ Apple Vision Pro Safari พร้อมสตรีม AAC/HLS</string>
+    <string name="spoof_client_visionos_1_06_detail">ไคลเอนต์ Apple Vision Pro รุ่นใหม่ อาจมีสตรีม AVC1</string>
+    <string name="spoof_client_android_vr_1_64_detail">ไคลเอนต์ VR แบบสแตนด์อโลน เลี่ยงการถอดรหัสลายเซ็น JS</string>
+    <string name="trending_region">ภูมิภาคของกำลังมาแรงและชาร์ต</string>
+    <string name="trending_region_footer">ปรับแต่งส่วนมาแรงและชาร์ตในหน้าแรกให้ตรงกับรสนิยมการฟังของคุณ</string>
+    <string name="trending_region_auto">ตรงกับรสนิยมการฟัง</string>
+    <string name="trending_region_auto_detail">กรองเพลงมาแรงโดยอ้างอิงจากคลังเพลงและประวัติการฟังของคุณ</string>
+    <string name="trending_region_global">ทั่วโลก</string>
+    <string name="trending_region_us">สหรัฐอเมริกา</string>
+    <string name="trending_region_gb">สหราชอาณาจักร</string>
+    <string name="trending_region_ca">แคนาดา</string>
+    <string name="trending_region_au">ออสเตรเลีย</string>
+    <string name="trending_region_de">เยอรมนี</string>
+    <string name="trending_region_fr">ฝรั่งเศส</string>
+    <string name="trending_region_es">สเปน</string>
+    <string name="trending_region_br">บราซิล</string>
+    <string name="trending_region_jp">ญี่ปุ่น</string>
+    <string name="trending_region_kr">เกาหลีใต้</string>
+    <string name="trending_region_in">อินเดีย</string>
 </resources>

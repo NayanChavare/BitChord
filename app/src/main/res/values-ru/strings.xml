@@ -1663,4 +1663,32 @@
     <string name="replay_year_summary_minutes">Минут прослушано</string>
     <string name="replay_year_mute">Выключить звук истории</string>
     <string name="replay_year_unmute">Включить звук истории</string>
+
+    <string name="spoof_video_streams">Подмена видеопотоков</string>
+    <string name="spoof_video_streams_subtitle">Использовать подмену клиента Morphe YouTube Music для прямых потоков</string>
+    <string name="client_spoofing">Подмена клиента</string>
+    <string name="client_spoofing_footer">Выбирает клиент Morphe YouTube Music для запросов плеера. Авто пробует рекомендуемые клиенты по порядку.</string>
+    <string name="spoof_client_auto">Авто (Morphe YouTube Music)</string>
+    <string name="spoof_client_auto_detail">Пробует клиенты Morphe YouTube Music в порядке надёжности.</string>
+    <string name="spoof_client_android_music_reel_detail">Клиент YouTube Music Android Reel для прямых прогрессивных потоков.</string>
+    <string name="spoof_client_android_music_no_sdk_detail">Устаревший клиент YouTube Music Android без проверок версии SDK.</string>
+    <string name="spoof_client_visionos_1_02_detail">Клиент Safari Apple Vision Pro с потоками AAC/HLS.</string>
+    <string name="spoof_client_visionos_1_06_detail">Более новый клиент Apple Vision Pro; может включать потоки AVC1.</string>
+    <string name="spoof_client_android_vr_1_64_detail">Автономный клиент VR-гарнитуры; работает без расшифровки JS-подписи.</string>
+    <string name="trending_region">Регион «В тренде» и чартов</string>
+    <string name="trending_region_footer">Подбирает «В тренде» и чарты на главной под ваш вкус или выбирает конкретную страну.</string>
+    <string name="trending_region_auto">По вашим вкусам</string>
+    <string name="trending_region_auto_detail">Фильтрует тренды по медиатеке и истории прослушивания.</string>
+    <string name="trending_region_global">Весь мир</string>
+    <string name="trending_region_us">США</string>
+    <string name="trending_region_gb">Великобритания</string>
+    <string name="trending_region_ca">Канада</string>
+    <string name="trending_region_au">Австралия</string>
+    <string name="trending_region_de">Германия</string>
+    <string name="trending_region_fr">Франция</string>
+    <string name="trending_region_es">Испания</string>
+    <string name="trending_region_br">Бразилия</string>
+    <string name="trending_region_jp">Япония</string>
+    <string name="trending_region_kr">Южная Корея</string>
+    <string name="trending_region_in">Индия</string>
 </resources>

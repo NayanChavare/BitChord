@@ -1576,4 +1576,32 @@
     <string name="replay_year_summary_minutes">Dinlenen dakika</string>
     <string name="replay_year_mute">Hikâyenin sesini kapat</string>
     <string name="replay_year_unmute">Hikâyenin sesini aç</string>
+
+    <string name="spoof_video_streams">Video akışlarını taklit et</string>
+    <string name="spoof_video_streams_subtitle">Doğrudan oynatılabilir akışlar için Morphe YouTube Music istemci taklidi kullan</string>
+    <string name="client_spoofing">İstemci taklidi</string>
+    <string name="client_spoofing_footer">Oynatıcı isteklerini hangi Morphe YouTube Music istemcisinin işleyeceğini seçer.</string>
+    <string name="spoof_client_auto">Otomatik (Morphe YouTube Music)</string>
+    <string name="spoof_client_auto_detail">Morphe YouTube Music istemcilerini güvenilirlik sırasına göre dener.</string>
+    <string name="spoof_client_android_music_reel_detail">Doğrudan aşamalı akışlar için YouTube Music Android Reel istemcisi.</string>
+    <string name="spoof_client_android_music_no_sdk_detail">SDK sürüm denetimi olmayan eski YouTube Music Android istemcisi.</string>
+    <string name="spoof_client_visionos_1_02_detail">AAC/HLS akışlı Apple Vision Pro Safari istemcisi.</string>
+    <string name="spoof_client_visionos_1_06_detail">Daha yeni Apple Vision Pro istemcisi; AVC1 akışları içerebilir.</string>
+    <string name="spoof_client_android_vr_1_64_detail">Bağımsız VR başlığı istemcisi; JS imza çözümlemesinden kaçınır.</string>
+    <string name="trending_region">Trendler ve Listeler bölgesi</string>
+    <string name="trending_region_footer">Ana sayfadaki Trendler ve Listeler raflarını dinleme zevkinize göre uyarlar veya belirli bir ülke seçer.</string>
+    <string name="trending_region_auto">Dinleme zevkine uyarla</string>
+    <string name="trending_region_auto_detail">Trendler\'i kitaplık ve dinleme geçmişinize göre filtreler.</string>
+    <string name="trending_region_global">Küresel</string>
+    <string name="trending_region_us">Amerika Birleşik Devletleri</string>
+    <string name="trending_region_gb">Birleşik Krallık</string>
+    <string name="trending_region_ca">Kanada</string>
+    <string name="trending_region_au">Avustralya</string>
+    <string name="trending_region_de">Almanya</string>
+    <string name="trending_region_fr">Fransa</string>
+    <string name="trending_region_es">İspanya</string>
+    <string name="trending_region_br">Brezilya</string>
+    <string name="trending_region_jp">Japonya</string>
+    <string name="trending_region_kr">Güney Kore</string>
+    <string name="trending_region_in">Hindistan</string>
 </resources>

@@ -1563,4 +1563,32 @@
     <string name="replay_year_summary_minutes">Minuti ascoltati</string>
     <string name="replay_year_mute">Disattiva l’audio della storia</string>
     <string name="replay_year_unmute">Riattiva l’audio della storia</string>
+
+    <string name="spoof_video_streams">Simula flussi video</string>
+    <string name="spoof_video_streams_subtitle">Usa lo spoofing client Morphe YouTube Music per flussi riproducibili diretti</string>
+    <string name="client_spoofing">Spoofing del client</string>
+    <string name="client_spoofing_footer">Seleziona quale client Morphe YouTube Music gestisce le richieste del lettore.</string>
+    <string name="spoof_client_auto">Automatico (Morphe YouTube Music)</string>
+    <string name="spoof_client_auto_detail">Prova i client Morphe YouTube Music in ordine di affidabilità.</string>
+    <string name="spoof_client_android_music_reel_detail">Client Android Reel di YouTube Music per flussi progressivi diretti.</string>
+    <string name="spoof_client_android_music_no_sdk_detail">Client legacy YouTube Music Android senza controlli sulla versione SDK.</string>
+    <string name="spoof_client_visionos_1_02_detail">Client Safari Apple Vision Pro con flussi AAC/HLS.</string>
+    <string name="spoof_client_visionos_1_06_detail">Client Apple Vision Pro più recente; può includere flussi AVC1.</string>
+    <string name="spoof_client_android_vr_1_64_detail">Client visore VR autonomo; evita la decifratura JS della firma.</string>
+    <string name="trending_region">Regione Tendenze e Classifiche</string>
+    <string name="trending_region_footer">Adatta Tendenze e Classifiche nella Home ai tuoi ascolti oppure sceglie un Paese.</string>
+    <string name="trending_region_auto">In base ai tuoi gusti</string>
+    <string name="trending_region_auto_detail">Filtra le tendenze usando la tua libreria e la cronologia.</string>
+    <string name="trending_region_global">Globale</string>
+    <string name="trending_region_us">Stati Uniti</string>
+    <string name="trending_region_gb">Regno Unito</string>
+    <string name="trending_region_ca">Canada</string>
+    <string name="trending_region_au">Australia</string>
+    <string name="trending_region_de">Germania</string>
+    <string name="trending_region_fr">Francia</string>
+    <string name="trending_region_es">Spagna</string>
+    <string name="trending_region_br">Brasile</string>
+    <string name="trending_region_jp">Giappone</string>
+    <string name="trending_region_kr">Corea del Sud</string>
+    <string name="trending_region_in">India</string>
 </resources>

@@ -1,19 +1,11 @@
 package com.music.bitchord.data.innertube
 
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
-import org.schabi.newpipe.extractor.NewPipe
-import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper
 import java.util.Locale
 
 /**
  * The identity a googlevideo URL says minted it, as far as its media fetch
  * has to repeat it.
- *
- * googlevideo bakes the client into the URL as `c=`/`cver=` and compares it
- * against the headers of the request that comes back for the bytes, so the
- * fetch has to be dressed as that client. URLs InnerTubeX mints carry their
- * own headers (see [InnerTubeXResolver.headersFor]); this covers the rest,
- * chiefly the NewPipe failsafe's, which picks a client of its own choosing.
  */
 data class PlayerClient(
     val clientName: String,
@@ -162,11 +154,14 @@ data class PlayerClient(
             }
         }
 
-        /** NewPipe's extraction mints with this; its agent is read from NewPipe so the two can't drift. */
         private fun visionOs(version: String?) = PlayerClient(
             clientName = "VISIONOS",
             clientVersion = version ?: "1.02",
-            userAgent = YoutubeParsingHelper.getVisionOsUserAgent(NewPipe.getPreferredLocalization()),
+            userAgent = if (version == "1.06") {
+                "com.google.visionosyoutube/1.06 (RealityDevice14,1; U; CPU visionOS 27_2 like Mac OS X; en_US) gzip"
+            } else {
+                "com.google.visionosyoutube/1.02 (RealityDevice14,1; U; CPU visionOS 26_6_1 like Mac OS X; en_US) gzip"
+            },
         )
 
         /** Largest single range googlevideo reliably serves for [url]'s client; mirrors InnerTubeX's `mediaRangeChunkSize`. */

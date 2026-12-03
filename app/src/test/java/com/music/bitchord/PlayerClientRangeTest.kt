@@ -34,6 +34,6 @@ class PlayerClientRangeTest {
         val client = PlayerClient.forStreamUrl(gv("VISIONOS", "1.02"))
         assertEquals("VISIONOS", client.clientName)
         val agent = client.mediaHeaders().getValue("User-Agent")
-        assertTrue(agent, agent.startsWith("com.google.visionos.youtube/1.02"))
+        assertTrue(agent, agent.startsWith("com.google.visionosyoutube/1.02"))
     }
 }

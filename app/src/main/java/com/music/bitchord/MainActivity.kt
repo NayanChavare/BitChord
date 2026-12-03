@@ -2351,15 +2351,6 @@ private fun BitChordApp(
         Downloads.preferCachedCopy(cleaned.map { it.videoId })
         startDownload(cleaned, null)
     }
-    val removedFromCacheMessage = stringResource(R.string.removed_from_cache)
-    // Takes tracks out of the song cache — the folder's selection, or one
-    // song's menu. The open folder re-reads itself off [AudioCache.contentsChanged].
-    val removeFromCache: (List<Song>) -> Unit = { songs ->
-        scope.launch {
-            val removed = songs.sumOf { AudioCache.remove(it.videoId) }
-            if (removed > 0) showQueueNotice(removedFromCacheMessage)
-        }
-    }
     /**
      * One track on its own, which is never a release.
      *
@@ -3148,7 +3139,6 @@ private fun BitChordApp(
                                         null
                                     },
                                     onDownload = if (isCache) downloadFromCache else null,
-                                    onRemoveFromCache = if (isCache) removeFromCache else null,
                                     tabs = if (isDevice) LocalFolderTab.DEVICE else LocalFolderTab.BASIC,
                                     playlists = if (isDevice) offlinePlaylistGroups else emptyList(),
                                     onCreatePlaylist = if (isDevice) ({ creatingOfflinePlaylist = true }) else null,
@@ -4393,15 +4383,6 @@ private fun BitChordApp(
             // carries the per-entry id a removal is expressed in.
             val editable = viewModel.editablePlaylist(detail?.browseId)
                 ?.takeIf { !fromPlayer && song.setVideoId != null }
-            // Asked of the cache's index off the main thread as the menu opens,
-            // so "Remove from cache" is only offered for a track it holds.
-            // Re-asked when the cache changes, which is what drops the row
-            // once the track has gone.
-            val cacheVersion by AudioCache.contentsChanged.collectAsStateWithLifecycle()
-            val inCache by produceState(false, song.videoId, cacheVersion) {
-                value = song.localUri == null &&
-                    withContext(Dispatchers.IO) { AudioCache.holds(song.videoId) }
-            }
             SongActionsMenu(
                 song = song,
                 fromQueue = fromQueue,
@@ -4482,14 +4463,6 @@ private fun BitChordApp(
                             viewModel.reloadLocalDetail(id)
                         }
                     },
-                onRemoveFromCache = if (inCache) {
-                    {
-                        songActions = null
-                        removeFromCache(listOf(song))
-                    }
-                } else {
-                    null
-                },
                 onRemoveFromHistory = song.feedbackToken?.takeIf { menuFromHistory }?.let { token ->
                     {
                         songActions = null

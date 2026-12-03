@@ -1590,4 +1590,32 @@
     <string name="replay_year_summary_minutes">Menit didengarkan</string>
     <string name="replay_year_mute">Bisukan cerita</string>
     <string name="replay_year_unmute">Bunyikan cerita</string>
+
+    <string name="spoof_video_streams">Palsukan aliran video</string>
+    <string name="spoof_video_streams_subtitle">Gunakan spoofing klien Morphe YouTube Music untuk aliran langsung</string>
+    <string name="client_spoofing">Spoofing klien</string>
+    <string name="client_spoofing_footer">Memilih klien Morphe YouTube Music yang menangani permintaan pemutar. Otomatis mencoba klien yang disarankan secara berurutan.</string>
+    <string name="spoof_client_auto">Otomatis (Morphe YouTube Music)</string>
+    <string name="spoof_client_auto_detail">Mencoba klien Morphe YouTube Music berdasarkan keandalan.</string>
+    <string name="spoof_client_android_music_reel_detail">Klien YouTube Music Android Reel untuk aliran progresif langsung.</string>
+    <string name="spoof_client_android_music_no_sdk_detail">Klien lama YouTube Music Android tanpa pemeriksaan versi SDK.</string>
+    <string name="spoof_client_visionos_1_02_detail">Klien Safari Apple Vision Pro dengan aliran AAC/HLS.</string>
+    <string name="spoof_client_visionos_1_06_detail">Klien Apple Vision Pro lebih baru; dapat menyertakan aliran AVC1.</string>
+    <string name="spoof_client_android_vr_1_64_detail">Klien headset VR mandiri; menghindari dekripsi tanda tangan JS.</string>
+    <string name="trending_region">Wilayah Tren &amp; Tangga Lagu</string>
+    <string name="trending_region_footer">Menyesuaikan rak Tren dan Tangga Lagu di Beranda dengan selera Anda, atau memilih negara tertentu.</string>
+    <string name="trending_region_auto">Sesuaikan selera dengar</string>
+    <string name="trending_region_auto_detail">Menyaring Tren memakai pustaka dan riwayat agar lagu wilayah lain tidak memenuhi Beranda.</string>
+    <string name="trending_region_global">Global</string>
+    <string name="trending_region_us">Amerika Serikat</string>
+    <string name="trending_region_gb">Britania Raya</string>
+    <string name="trending_region_ca">Kanada</string>
+    <string name="trending_region_au">Australia</string>
+    <string name="trending_region_de">Jerman</string>
+    <string name="trending_region_fr">Prancis</string>
+    <string name="trending_region_es">Spanyol</string>
+    <string name="trending_region_br">Brasil</string>
+    <string name="trending_region_jp">Jepang</string>
+    <string name="trending_region_kr">Korea Selatan</string>
+    <string name="trending_region_in">India</string>
 </resources>

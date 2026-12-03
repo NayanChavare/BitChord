@@ -1629,4 +1629,32 @@
     <string name="replay_year_summary_minutes">דקות האזנה</string>
     <string name="replay_year_mute">השתקת הסיפור</string>
     <string name="replay_year_unmute">ביטול השתקת הסיפור</string>
+
+    <string name="spoof_video_streams">זיוף זרמי וידאו</string>
+    <string name="spoof_video_streams_subtitle">השתמש בזיוף לקוח Morphe YouTube Music לניגון ישיר</string>
+    <string name="client_spoofing">זיוף לקוח</string>
+    <string name="client_spoofing_footer">בוחר איזה לקוח Morphe של YouTube Music מבצע בקשות נגן.</string>
+    <string name="spoof_client_auto">אוטומטי (Morphe YouTube Music)</string>
+    <string name="spoof_client_auto_detail">מנסה לקוחות Morphe YouTube Music לפי סדר אמינות.</string>
+    <string name="spoof_client_android_music_reel_detail">לקוח Android Reel של YouTube Music לזרמים ישירים.</string>
+    <string name="spoof_client_android_music_no_sdk_detail">לקוח ישן של YouTube Music Android ללא בדיקות גרסת SDK.</string>
+    <string name="spoof_client_visionos_1_02_detail">לקוח Safari של Apple Vision Pro עם זרמי AAC/HLS.</string>
+    <string name="spoof_client_visionos_1_06_detail">לקוח Apple Vision Pro חדש יותר; עשוי לכלול זרמי AVC1.</string>
+    <string name="spoof_client_android_vr_1_64_detail">לקוח VR עצמאי; נמנע מפענוח חתימות JS.</string>
+    <string name="trending_region">אזור מגמות ומצעדים</string>
+    <string name="trending_region_footer">מתאים את המגמות והמצעדים במסך הבית לטעם ההאזנה שלך.</string>
+    <string name="trending_region_auto">התאמה לטעם ההאזנה</string>
+    <string name="trending_region_auto_detail">מסנן מגמות לפי הספרייה וההיסטוריה שלך.</string>
+    <string name="trending_region_global">עולמי</string>
+    <string name="trending_region_us">ארצות הברית</string>
+    <string name="trending_region_gb">הממלכה המאוחדת</string>
+    <string name="trending_region_ca">קנדה</string>
+    <string name="trending_region_au">אוסטרליה</string>
+    <string name="trending_region_de">גרמניה</string>
+    <string name="trending_region_fr">צרפת</string>
+    <string name="trending_region_es">ספרד</string>
+    <string name="trending_region_br">ברזיל</string>
+    <string name="trending_region_jp">יפן</string>
+    <string name="trending_region_kr">קוריאה הדרומית</string>
+    <string name="trending_region_in">הודו</string>
 </resources>

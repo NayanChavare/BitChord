@@ -1530,4 +1530,32 @@
     <string name="replay_year_summary_minutes">Số phút đã nghe</string>
     <string name="replay_year_mute">Tắt tiếng câu chuyện</string>
     <string name="replay_year_unmute">Bật tiếng câu chuyện</string>
+
+    <string name="spoof_video_streams">Giả mạo luồng video</string>
+    <string name="spoof_video_streams_subtitle">Dùng giả mạo ứng dụng khách Morphe YouTube Music để phát luồng trực tiếp</string>
+    <string name="client_spoofing">Giả mạo ứng dụng khách</string>
+    <string name="client_spoofing_footer">Chọn ứng dụng khách Morphe YouTube Music xử lý yêu cầu phát.</string>
+    <string name="spoof_client_auto">Tự động (Morphe YouTube Music)</string>
+    <string name="spoof_client_auto_detail">Thử các ứng dụng khách Morphe YouTube Music theo thứ tự tin cậy.</string>
+    <string name="spoof_client_android_music_reel_detail">Ứng dụng khách YouTube Music Android Reel cho luồng trực tiếp.</string>
+    <string name="spoof_client_android_music_no_sdk_detail">Ứng dụng khách YouTube Music Android cũ không kiểm tra phiên bản SDK.</string>
+    <string name="spoof_client_visionos_1_02_detail">Ứng dụng khách Apple Vision Pro Safari với luồng AAC/HLS.</string>
+    <string name="spoof_client_visionos_1_06_detail">Ứng dụng khách Apple Vision Pro mới hơn; có thể gồm luồng AVC1.</string>
+    <string name="spoof_client_android_vr_1_64_detail">Ứng dụng khách kính VR độc lập; bỏ qua giải mã chữ ký JS.</string>
+    <string name="trending_region">Khu vực Thịnh hành &amp; Bảng xếp hạng</string>
+    <string name="trending_region_footer">Khớp mục Thịnh hành và Bảng xếp hạng ở Trang chủ với gu nghe nhạc của bạn hoặc chọn quốc gia cụ thể.</string>
+    <string name="trending_region_auto">Theo gu nghe nhạc</string>
+    <string name="trending_region_auto_detail">Lọc Thịnh hành theo thư viện và lịch sử nghe của bạn.</string>
+    <string name="trending_region_global">Toàn cầu</string>
+    <string name="trending_region_us">Hoa Kỳ</string>
+    <string name="trending_region_gb">Vương quốc Anh</string>
+    <string name="trending_region_ca">Canada</string>
+    <string name="trending_region_au">Úc</string>
+    <string name="trending_region_de">Đức</string>
+    <string name="trending_region_fr">Pháp</string>
+    <string name="trending_region_es">Tây Ban Nha</string>
+    <string name="trending_region_br">Brazil</string>
+    <string name="trending_region_jp">Nhật Bản</string>
+    <string name="trending_region_kr">Hàn Quốc</string>
+    <string name="trending_region_in">Ấn Độ</string>
 </resources>

@@ -82,6 +82,8 @@ import androidx.compose.material.icons.rounded.Wifi
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
+import com.music.bitchord.data.TrendingRegion
+import com.music.bitchord.data.innertube.MorpheSpoofResolver
 import com.music.bitchord.data.lyrics.translationLanguageName
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -277,6 +279,9 @@ fun SettingsScreen(
     val hideVolumeBar by AppSettings.hideVolumeBar.collectAsStateWithLifecycle()
     val hideStatusBarInPlayer by AppSettings.hideStatusBarInPlayer.collectAsStateWithLifecycle()
     val hideSongStatus by AppSettings.hideSongStatus.collectAsStateWithLifecycle()
+    val spoofVideoStreams by AppSettings.spoofVideoStreams.collectAsStateWithLifecycle()
+    val spoofClientType by AppSettings.spoofClientType.collectAsStateWithLifecycle()
+    val trendingRegion by AppSettings.trendingRegion.collectAsStateWithLifecycle()
     val showQueueHistory by AppSettings.showQueueHistory.collectAsStateWithLifecycle()
     val swipeToPlayNext by AppSettings.swipeToPlayNext.collectAsStateWithLifecycle()
     val dontRepeatSuggestions by AppSettings.dontRepeatSuggestions.collectAsStateWithLifecycle()
@@ -879,6 +884,15 @@ fun SettingsScreen(
                     onClick = { AppSettings.setSquareVideoThumbnails(!squareVideoThumbnails) },
                 )
             }
+            val trendingRegionTitle = stringResource(R.string.trending_region)
+            row(trendingRegionTitle, "trending", "charts", "region", "country", "hindi", "language", "home") {
+                SettingsRow(
+                    icon = SfIcons.Language,
+                    title = trendingRegionTitle,
+                    value = trendingRegion.localizedLabel(),
+                    onClick = { onOpenChoice(SettingsChoiceKind.TRENDING_REGION) },
+                )
+            }
         }
 
         if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = stringResource(R.string.appearance)) {
@@ -1346,6 +1360,32 @@ fun SettingsScreen(
                     },
                     onClick = { AppSettings.setSmartVersionAlignment(!smartVersionAlignment) },
                 )
+            }
+            val spoofStreamsTitle = stringResource(R.string.spoof_video_streams)
+            row(spoofStreamsTitle, "morphe", "spoof", "client", "stream", "playback") {
+                SettingsRow(
+                    icon = SfIcons.Extension,
+                    title = spoofStreamsTitle,
+                    subtitle = stringResource(R.string.spoof_video_streams_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = spoofVideoStreams,
+                            onCheckedChange = AppSettings::setSpoofVideoStreams,
+                        )
+                    },
+                    onClick = { AppSettings.setSpoofVideoStreams(!spoofVideoStreams) },
+                )
+            }
+            if (spoofVideoStreams) {
+                val clientSpoofingTitle = stringResource(R.string.client_spoofing)
+                row(clientSpoofingTitle, "morphe", "spoof", "client", "visionos", "reel", "vr", divided = false) {
+                    SettingsRow(
+                        icon = SfIcons.Phone,
+                        title = clientSpoofingTitle,
+                        value = spoofClientType.localizedLabel(),
+                        onClick = { onOpenChoice(SettingsChoiceKind.SPOOF_CLIENT) },
+                    )
+                }
             }
             val showNerdStatsTitle = stringResource(R.string.show_nerd_stats)
             row(showNerdStatsTitle, "debug", "bitrate", "codec") {
@@ -2335,6 +2375,8 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
     DOWNLOAD_QUALITY(R.string.download_quality),
     BIT_PERFECT(R.string.bit_perfect_output),
     FONT(R.string.font),
+    SPOOF_CLIENT(R.string.client_spoofing),
+    TRENDING_REGION(R.string.trending_region),
 }
 
 /** The main page's list of categories: a glyph and a name each, and a chevron into it. */
@@ -2445,6 +2487,34 @@ fun SettingsChoicePage(
                     onChosen()
                 }
             }
+
+            SettingsChoiceKind.SPOOF_CLIENT -> {
+                val selected by AppSettings.spoofClientType.collectAsStateWithLifecycle()
+                ChoiceGroup(
+                    options = MorpheSpoofResolver.SpoofClientPreference.entries,
+                    selected = selected,
+                    label = { it.localizedLabel() },
+                    detail = { it.description() },
+                    footer = stringResource(R.string.client_spoofing_footer),
+                ) { client ->
+                    AppSettings.setSpoofClientType(client)
+                    onChosen()
+                }
+            }
+
+            SettingsChoiceKind.TRENDING_REGION -> {
+                val selected by AppSettings.trendingRegion.collectAsStateWithLifecycle()
+                ChoiceGroup(
+                    options = TrendingRegion.entries,
+                    selected = selected,
+                    label = { it.localizedLabel() },
+                    detail = { it.description() },
+                    footer = stringResource(R.string.trending_region_footer),
+                ) { region ->
+                    AppSettings.setTrendingRegion(region)
+                    onChosen()
+                }
+            }
         }
         Spacer(Modifier.height(32.dp))
     }
@@ -2498,9 +2568,9 @@ internal fun <T> ChoiceGroup(
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onBackground,
                     )
-                    detail?.let {
+                    detail?.invoke(option)?.takeIf { it.isNotEmpty() }?.let { detailText ->
                         Text(
-                            text = it(option),
+                            text = detailText,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -2519,3 +2589,44 @@ internal fun <T> ChoiceGroup(
         }
     }
 }
+
+@Composable
+private fun MorpheSpoofResolver.SpoofClientPreference.localizedLabel(): String = when (this) {
+    MorpheSpoofResolver.SpoofClientPreference.AUTO -> stringResource(R.string.spoof_client_auto)
+    MorpheSpoofResolver.SpoofClientPreference.ANDROID_MUSIC_REEL -> stringResource(R.string.spoof_client_android_music_reel)
+    MorpheSpoofResolver.SpoofClientPreference.ANDROID_MUSIC_NO_SDK -> stringResource(R.string.spoof_client_android_music_no_sdk)
+    MorpheSpoofResolver.SpoofClientPreference.VISIONOS_1_02 -> stringResource(R.string.spoof_client_visionos_1_02)
+    MorpheSpoofResolver.SpoofClientPreference.VISIONOS_1_06 -> stringResource(R.string.spoof_client_visionos_1_06)
+    MorpheSpoofResolver.SpoofClientPreference.ANDROID_VR_1_64 -> stringResource(R.string.spoof_client_android_vr_1_64)
+}
+
+@Composable
+private fun MorpheSpoofResolver.SpoofClientPreference.description(): String = when (this) {
+    MorpheSpoofResolver.SpoofClientPreference.AUTO -> stringResource(R.string.spoof_client_auto_detail)
+    MorpheSpoofResolver.SpoofClientPreference.ANDROID_MUSIC_REEL -> stringResource(R.string.spoof_client_android_music_reel_detail)
+    MorpheSpoofResolver.SpoofClientPreference.ANDROID_MUSIC_NO_SDK -> stringResource(R.string.spoof_client_android_music_no_sdk_detail)
+    MorpheSpoofResolver.SpoofClientPreference.VISIONOS_1_02 -> stringResource(R.string.spoof_client_visionos_1_02_detail)
+    MorpheSpoofResolver.SpoofClientPreference.VISIONOS_1_06 -> stringResource(R.string.spoof_client_visionos_1_06_detail)
+    MorpheSpoofResolver.SpoofClientPreference.ANDROID_VR_1_64 -> stringResource(R.string.spoof_client_android_vr_1_64_detail)
+}
+
+@Composable
+private fun TrendingRegion.localizedLabel(): String = when (this) {
+    TrendingRegion.AUTO -> stringResource(R.string.trending_region_auto)
+    TrendingRegion.GLOBAL -> stringResource(R.string.trending_region_global)
+    TrendingRegion.US -> stringResource(R.string.trending_region_us)
+    TrendingRegion.GB -> stringResource(R.string.trending_region_gb)
+    TrendingRegion.CA -> stringResource(R.string.trending_region_ca)
+    TrendingRegion.AU -> stringResource(R.string.trending_region_au)
+    TrendingRegion.DE -> stringResource(R.string.trending_region_de)
+    TrendingRegion.FR -> stringResource(R.string.trending_region_fr)
+    TrendingRegion.ES -> stringResource(R.string.trending_region_es)
+    TrendingRegion.BR -> stringResource(R.string.trending_region_br)
+    TrendingRegion.JP -> stringResource(R.string.trending_region_jp)
+    TrendingRegion.KR -> stringResource(R.string.trending_region_kr)
+    TrendingRegion.IN -> stringResource(R.string.trending_region_in)
+}
+
+@Composable
+private fun TrendingRegion.description(): String =
+    if (this == TrendingRegion.AUTO) stringResource(R.string.trending_region_auto_detail) else ""

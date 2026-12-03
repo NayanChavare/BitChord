@@ -546,8 +546,13 @@ object Innertube {
      *   that needs YouTube's titles in one fixed language to read them, rather
      *   than to show them.
      */
-    suspend fun browse(browseId: String, params: String? = null, language: String? = null): JsonObject =
-        postMusic("browse", language = language) {
+    suspend fun browse(
+        browseId: String,
+        params: String? = null,
+        language: String? = null,
+        region: String? = currentRegion,
+    ): JsonObject =
+        postMusic("browse", region = region, language = language) {
             put("browseId", browseId)
             params?.let { put("params", it) }
         }

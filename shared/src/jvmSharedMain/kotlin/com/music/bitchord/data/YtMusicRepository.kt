@@ -81,8 +81,11 @@ object YtMusicRepository {
      * shelves the same way the official app does as you scroll; signed out
      * it's empty and there's nothing more to fetch.
      */
-    suspend fun home(): Result<HomeFeed> = call("home") {
-        val home = Innertube.browse("FEmusic_home")
+    suspend fun home(regionOverride: String? = null): Result<HomeFeed> = call("home") {
+        val home = Innertube.browse(
+            "FEmusic_home",
+            region = regionOverride ?: Innertube.currentRegion,
+        )
         HomeFeed(InnertubeParser.parseHome(home), InnertubeParser.continuationToken(home))
     }
 
@@ -90,8 +93,11 @@ object YtMusicRepository {
     suspend fun homeRecentlyPlayed(): Result<HomeShelf?> = call("home:recent") { recentlyPlayed() }
 
     /** Extra Play shelves are independently fetchable so each can appear as soon as it arrives. */
-    suspend fun homeSupplement(browseId: String): Result<List<HomeShelf>> = call("home:$browseId") {
-        shelvesOf(browseId)
+    suspend fun homeSupplement(
+        browseId: String,
+        regionOverride: String? = null,
+    ): Result<List<HomeShelf>> = call("home:$browseId") {
+        shelvesOf(browseId, regionOverride)
     }
 
     val HOME_SUPPLEMENT_BROWSE_IDS = listOf(
@@ -297,8 +303,10 @@ object YtMusicRepository {
     /** Enough to scroll through, short of turning the shelf into the history page. */
     private const val RECENT_LIMIT = 20
 
-    private suspend fun shelvesOf(browseId: String): List<HomeShelf> =
-        InnertubeParser.parseHome(Innertube.browse(browseId))
+    private suspend fun shelvesOf(browseId: String, regionOverride: String? = null): List<HomeShelf> =
+        InnertubeParser.parseHome(
+            Innertube.browse(browseId, region = regionOverride ?: Innertube.currentRegion),
+        )
 
     /** The server-defined mood and genre categories used by Explore. */
     suspend fun moodAndGenres(): Result<List<MoodGenreSection>> = call("moods-and-genres") {
@@ -455,17 +463,21 @@ object YtMusicRepository {
                 ?.filterIsInstance<SearchResult.Track>()
                 ?.map { it.song }
                 .orEmpty()
-            TrackMatcher.best(candidates, target)?.let { match ->
+            TrackMatcher.best(candidates, target)?.let { raw ->
+                val match = raw.copy(isVideo = false)
                 Log.d(TAG, "audio switch: '${song.title}' -> '${match.title}' ($query)")
                 audioVersionCache[song.videoId] = match
+                videoVersionCache.putIfAbsent(match.videoId, song)
                 return match
             }
             // Music-video timing is visual timing, not the audio release's
             // timing. The manual switch may therefore use the exact official
             // song/artist match even when the video has a long intro or outro.
-            TrackMatcher.bestOfficialAudioForVideo(candidates, target)?.let { match ->
+            TrackMatcher.bestOfficialAudioForVideo(candidates, target)?.let { raw ->
+                val match = raw.copy(isVideo = false)
                 Log.d(TAG, "audio switch: accepted video/runtime drift '${song.title}' -> '${match.title}' ($query)")
                 audioVersionCache[song.videoId] = match
+                videoVersionCache.putIfAbsent(match.videoId, song)
                 return match
             }
         }
@@ -496,9 +508,11 @@ object YtMusicRepository {
                 ?.filterIsInstance<SearchResult.Track>()
                 ?.map { it.song }
                 .orEmpty()
-            TrackMatcher.best(candidates, target)?.let { match ->
+            TrackMatcher.best(candidates, target)?.let { raw ->
+                val match = raw.copy(isVideo = true)
                 Log.d(TAG, "video switch: '${song.title}' -> '${match.title}' ($query)")
                 videoVersionCache[song.videoId] = match
+                audioVersionCache.putIfAbsent(match.videoId, song)
                 return match
             }
         }

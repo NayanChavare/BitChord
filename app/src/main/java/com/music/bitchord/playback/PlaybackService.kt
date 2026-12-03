@@ -831,6 +831,7 @@ class PlaybackService : MediaLibraryService() {
     private var queueUndoMutationSettled: CompletableDeferred<Unit>? = null
 
     private var favoriteActionJob: Job? = null
+    private var favoriteProbeJob: Job? = null
     private var stationActionJob: Job? = null
     private var autoplayLoadJob: Job? = null
     /** The upcoming ids read-ahead was last asked to warm, so an unchanged queue isn't asked again. */
@@ -1305,7 +1306,10 @@ class PlaybackService : MediaLibraryService() {
         }
         scope.launch {
             LikeState.overrides
-                .map { it[player?.currentMediaItem?.mediaId] }
+                .map { overrides ->
+                    val currentId = player?.currentMediaItem?.mediaId
+                    currentId to currentId?.let { overrides[it] }
+                }
                 .distinctUntilChanged()
                 .collectLatest {
                     refreshCustomLayouts()
@@ -1700,11 +1704,15 @@ class PlaybackService : MediaLibraryService() {
     private fun refreshCustomLayouts() {
         val session = mediaSession ?: return
         val buttons = if (carControllers.isEmpty()) notificationButtons() else carButtons()
+        session.setMediaButtonPreferences(buttons)
         session.setCustomLayout(buttons)
-        // The broadcast reaches the notification controller and the platform
-        // session too, but only this per-controller call republishes the
-        // platform playback state straight away.
-        session.getMediaNotificationControllerInfo()?.let { session.setCustomLayout(it, buttons) }
+        // Update the media notification controller directly and request an
+        // immediate notification rebuild so Shuffle/Star toggles reflect at once.
+        session.getMediaNotificationControllerInfo()?.let { controller ->
+            session.setMediaButtonPreferences(controller, buttons)
+            session.setCustomLayout(controller, buttons)
+        }
+        triggerNotificationUpdate()
     }
 
     /**
@@ -3451,6 +3459,17 @@ class PlaybackService : MediaLibraryService() {
         exoPlayer.addMediaItems(restored)
     }
 
+    private fun probeFavoriteStateIfNeeded(videoId: String, item: MediaItem) {
+        favoriteProbeJob?.cancel()
+        if (item.toSong().localUri != null || !SignedIn.state(this).value) return
+        if (LikeState.overrides.value.containsKey(videoId)) return
+        favoriteProbeJob = scope.launch {
+            YtMusicRepository.songMenu(videoId).onSuccess { menu ->
+                LikeState.rememberStated(videoId, menu.likeStatus)
+            }
+        }
+    }
+
     private fun toggleFavoriteFromNotification(videoId: String) {
         favoriteActionJob?.cancel()
         val previous = LikeState.overrides.value[videoId] ?: LikeStatus.INDIFFERENT
@@ -3686,6 +3705,7 @@ class PlaybackService : MediaLibraryService() {
         scheduleForeignCachePurge()
         mediaItem?.mediaId?.let { id ->
             resolveLocalBitrate(id, mediaItem)
+            probeFavoriteStateIfNeeded(id, mediaItem)
         }
 
         // A crossfade handoff never fires [formatListener] for the entering
@@ -6667,9 +6687,18 @@ class PlaybackService : MediaLibraryService() {
                 .add(queueClearUndoCommand)
                 .add(queueUndoCommand)
                 .build()
+            val initialButtons = if (
+                session.isAutoCompanionController(controller) || session.isAutomotiveController(controller)
+            ) {
+                carButtons()
+            } else {
+                notificationButtons()
+            }
             return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                 .setAvailablePlayerCommands(MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS)
                 .setAvailableSessionCommands(sessionCommands)
+                .setCustomLayout(initialButtons)
+                .setMediaButtonPreferences(initialButtons)
                 .build()
         }
 

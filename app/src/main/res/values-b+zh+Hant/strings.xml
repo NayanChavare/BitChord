@@ -1590,4 +1590,32 @@
     <string name="replay_year_summary_minutes">收聽分鐘數</string>
     <string name="replay_year_mute">將故事靜音</string>
     <string name="replay_year_unmute">取消故事靜音</string>
+
+    <string name="spoof_video_streams">偽裝視訊串流</string>
+    <string name="spoof_video_streams_subtitle">使用 Morphe YouTube Music 用戶端偽裝取得可直接播放的串流</string>
+    <string name="client_spoofing">用戶端偽裝</string>
+    <string name="client_spoofing_footer">選擇由哪個 Morphe YouTube Music 用戶端處理播放器請求。自動會依可靠性順序嘗試。</string>
+    <string name="spoof_client_auto">自動 (Morphe YouTube Music)</string>
+    <string name="spoof_client_auto_detail">依可靠性順序嘗試 Morphe YouTube Music 用戶端。</string>
+    <string name="spoof_client_android_music_reel_detail">用於直接漸進式串流的 YouTube Music Android Reel 用戶端。</string>
+    <string name="spoof_client_android_music_no_sdk_detail">不檢查 SDK 版本的舊版 YouTube Music Android 用戶端。</string>
+    <string name="spoof_client_visionos_1_02_detail">具備 AAC/HLS 串流的 Apple Vision Pro Safari 用戶端。</string>
+    <string name="spoof_client_visionos_1_06_detail">較新的 Apple Vision Pro 用戶端；可能包含 AVC1 串流。</string>
+    <string name="spoof_client_android_vr_1_64_detail">獨立 VR 裝置用戶端；無需 JS 簽章解密。</string>
+    <string name="trending_region">熱門趨勢與排行榜地區</string>
+    <string name="trending_region_footer">依你的聆聽喜好篩選首頁中的熱門趨勢與排行榜，或明確指定國家/地區。</string>
+    <string name="trending_region_auto">符合聆聽喜好</string>
+    <string name="trending_region_auto_detail">依據媒體庫與聆聽紀錄過濾不相關地區的熱門歌曲。</string>
+    <string name="trending_region_global">全球</string>
+    <string name="trending_region_us">美國</string>
+    <string name="trending_region_gb">英國</string>
+    <string name="trending_region_ca">加拿大</string>
+    <string name="trending_region_au">澳洲</string>
+    <string name="trending_region_de">德國</string>
+    <string name="trending_region_fr">法國</string>
+    <string name="trending_region_es">西班牙</string>
+    <string name="trending_region_br">巴西</string>
+    <string name="trending_region_jp">日本</string>
+    <string name="trending_region_kr">南韓</string>
+    <string name="trending_region_in">印度</string>
 </resources>

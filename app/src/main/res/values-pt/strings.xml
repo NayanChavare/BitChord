@@ -1629,4 +1629,32 @@
     <string name="replay_year_summary_minutes">Minutos ouvidos</string>
     <string name="replay_year_mute">Silenciar a história</string>
     <string name="replay_year_unmute">Ativar o som da história</string>
+
+    <string name="spoof_video_streams">Falsificar fluxos de vídeo</string>
+    <string name="spoof_video_streams_subtitle">Usar falsificação de cliente Morphe YouTube Music para fluxos diretos</string>
+    <string name="client_spoofing">Falsificação de cliente</string>
+    <string name="client_spoofing_footer">Seleciona qual cliente Morphe YouTube Music processa as solicitações. Auto tenta os recomendados em ordem.</string>
+    <string name="spoof_client_auto">Automático (Morphe YouTube Music)</string>
+    <string name="spoof_client_auto_detail">Tenta os clientes Morphe YouTube Music em ordem de confiabilidade.</string>
+    <string name="spoof_client_android_music_reel_detail">Cliente YouTube Music Android Reel para fluxos progressivos diretos.</string>
+    <string name="spoof_client_android_music_no_sdk_detail">Cliente legado do YouTube Music Android sem verificações de versão do SDK.</string>
+    <string name="spoof_client_visionos_1_02_detail">Cliente Safari do Apple Vision Pro com fluxos AAC/HLS.</string>
+    <string name="spoof_client_visionos_1_06_detail">Cliente mais recente do Apple Vision Pro; pode incluir fluxos AVC1.</string>
+    <string name="spoof_client_android_vr_1_64_detail">Cliente independente de VR; evita decifração de assinatura JS.</string>
+    <string name="trending_region">Região de Em alta e Paradas</string>
+    <string name="trending_region_footer">Ajusta Em alta e Paradas na tela inicial ao seu gosto musical ou escolhe um país.</string>
+    <string name="trending_region_auto">Combinar com seu gosto</string>
+    <string name="trending_region_auto_detail">Filtra Em alta usando sua biblioteca e histórico.</string>
+    <string name="trending_region_global">Global</string>
+    <string name="trending_region_us">Estados Unidos</string>
+    <string name="trending_region_gb">Reino Unido</string>
+    <string name="trending_region_ca">Canadá</string>
+    <string name="trending_region_au">Austrália</string>
+    <string name="trending_region_de">Alemanha</string>
+    <string name="trending_region_fr">França</string>
+    <string name="trending_region_es">Espanha</string>
+    <string name="trending_region_br">Brasil</string>
+    <string name="trending_region_jp">Japão</string>
+    <string name="trending_region_kr">Coreia do Sul</string>
+    <string name="trending_region_in">Índia</string>
 </resources>

@@ -136,8 +136,6 @@ class LocalFolder(
      * header, and Download on the selection.
      */
     val onDownload: ((List<Song>) -> Unit)? = null,
-    /** Cached songs only: takes the selection out of the song cache. */
-    val onRemoveFromCache: ((List<Song>) -> Unit)? = null,
     /** Which ways of looking at the tracks this folder offers, in order. */
     val tabs: List<LocalFolderTab> = LocalFolderTab.BASIC,
     /**
@@ -858,15 +856,6 @@ internal fun LocalFolderSelectionBar(
                 color = MaterialTheme.colorScheme.primary,
                 enabled = count > 0,
                 onClick = { download(chosen()) },
-            )
-        }
-        folder.onRemoveFromCache?.let { remove ->
-            SelectionAction(
-                icon = Icons.Rounded.Delete,
-                label = stringResource(R.string.cached_song_remove),
-                color = DESTRUCTIVE,
-                enabled = count > 0,
-                onClick = { remove(chosen()) },
             )
         }
         folder.onDelete?.let { delete ->
